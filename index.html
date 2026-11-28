@@ -47,7 +47,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .iconbtn svg{width:22px;height:22px}
 .wrap{max-width:1100px;margin:0 auto;min-width:0}
 .demo{background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:9px 13px;font-size:.88em;margin-bottom:14px}
-.mob{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:6px max(6px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-right,0px))}
+.mob{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,1fr);padding:6px max(6px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-right,0px))}
 .mob button,.side button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px;color:var(--muted);font-size:.74em;border-radius:12px;min-width:0}
 .mob svg,.side svg{width:24px;height:24px;flex:none}
 .mob button[aria-current="true"]{color:var(--accent);background:var(--accent-soft);font-weight:600}
@@ -98,6 +98,15 @@ label{display:block;font-size:.88em;color:var(--muted);margin:12px 0 4px}
 .msg{font-size:.88em;margin-top:8px;color:var(--muted)}
 .empty{color:var(--muted);text-align:center;padding:26px 8px}
 .menu{display:grid;grid-template-columns:1fr;gap:10px}
+.avgrp{font-weight:600;font-size:.82em;letter-spacing:.06em;color:var(--muted);margin:16px 4px 8px}
+.avboxes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.avbox{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:13px;text-align:left;min-width:0;font:inherit;color:inherit;cursor:pointer}
+.avbox b{display:block}.avbox .n{font-size:1.5em;font-weight:700;line-height:1.2;margin-top:4px}.avbox small{display:block;color:var(--muted);font-size:.8em;line-height:1.4}
+.crumb{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0 12px;font-size:.88em;color:var(--muted)}
+.crumb button{border:0;background:var(--accent-soft);color:var(--accent);border-radius:99px;padding:3px 11px;font:inherit;cursor:pointer}
+.avchips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.avbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:4;background:var(--accent);color:var(--accent-ink);border-radius:14px;padding:10px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+
 .grp{font-weight:600;font-size:.82em;letter-spacing:.06em;color:var(--muted);margin:18px 4px 8px}
 .homebtns{display:grid;gap:10px;margin-top:12px}.homebtns .btn{width:100%;padding:14px;text-align:left}
 .menu button{display:flex;gap:14px;align-items:center;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px}
@@ -292,7 +301,7 @@ match /audit/{id} {
 }`;
 
 /* ---------- state ---------- */
-const S = {tab:'home',useg:'users',qseg:'folder',ftab:0,fpath:[],fback:false,qsess:'সব',qunit:'সব',eseg:'list',iseg:'list',qf:'',qsub:'সব',qst:'সব',qbank:'সব',qboard:'সব',qyear:'সব',cvt:30,qlimit:50,eq:null,exq:null,cf:null,us:null,uq:'',ufil:'সব',sSub:'ICT',xasub:null,xainst:null,rx:null,imp:null,ximp:null,qch:'সব',qflag:'সব',qsort:'নতুন',sel:{},qprev:null,impAll:false,impReport:null,fileInfo:null,ulimit:50,usort:'নতুন',rf:'খোলা',rprev:null,eedit:null,look:{theme:'soft',size:'17'}};
+const S = {tab:'home',avA:null,avS:null,avC:null,avE:null,useg:'users',qseg:'folder',ftab:0,fpath:[],fback:false,qsess:'সব',qunit:'সব',eseg:'list',iseg:'list',qf:'',qsub:'সব',qst:'সব',qbank:'সব',qboard:'সব',qyear:'সব',cvt:30,qlimit:50,eq:null,exq:null,cf:null,us:null,uq:'',ufil:'সব',sSub:'ICT',xasub:null,xainst:null,rx:null,imp:null,ximp:null,qch:'সব',qflag:'সব',qsort:'নতুন',sel:{},qprev:null,impAll:false,impReport:null,fileInfo:null,ulimit:50,usort:'নতুন',rf:'খোলা',rprev:null,eedit:null,look:{theme:'soft',size:'17'}};
 let Q = [], E = [], U = [], R = [], N = [], AUD = [], SUB = [], LBS = [], unsubs = [];
 let CFG = {app:{...DEFAULT_APP}, struct:DEFAULT_STRUCT, missions:DEFAULT_MISSIONS, sec:{}};
 const perm = {};
@@ -493,7 +502,7 @@ const IC = {
  out:'<path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M16 8l4 4-4 4M20 12H9"/>',
  dl:'<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>'};
 const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
-const MAIN = [['home','হোম','home'],['q','প্রশ্ন','q'],['exam','পরীক্ষা','exam'],['user','ইউজার','user'],['set','সেটিংস','set']];
+const MAIN = [['home','হোম','home'],['q','প্রশ্ন','q'],['av','অ্যাপ ভিউ','book'],['exam','পরীক্ষা','exam'],['user','ইউজার','user'],['set','সেটিংস','set']];
 const MORE = [
  ['mission','মিশন ও XP','bolt','দৈনিক মিশন ও পুরস্কার ঠিক করা'],
  ['struct','বিষয় ও অধ্যায়','book','বিষয়, অধ্যায় যোগ বা মোছা'],
@@ -934,6 +943,60 @@ function vHome(){
   <div class="card" style="margin-top:12px"><h2>করণীয়</h2>${todo || '<div class="empty">এখন কোনো করণীয় নেই</div>'}</div>
   <div style="margin-top:12px"><div class="card"><h2>ব্যাংক অনুযায়ী প্রশ্ন</h2>${sub.map(b => `<div class="row"><div class="t">${esc(bl(b[0]))}</div><div class="s" style="text-align:right">মোট ${bn(b[1])} · প্রকাশিত ${bn(b[2])} · খসড়া ${bn(b[3])}</div></div>`).join('')}</div></div>`;
 }
+
+const AV_AREAS = [
+  ['প্র্যাকটিস', [['hsc','HSC বোর্ড','অনুশীলনী',['B']], ['var','ভার্সিটি','বিগত প্রশ্ন',['V']], ['smart','স্মার্ট প্র্যাকটিস','বোর্ড + নন-বোর্ড',['B','N']]]],
+  ['প্রশ্নব্যাংক', [['qbh','HSC','বোর্ডের প্রশ্ন',['B']], ['qba','ভর্তি','বিগত ভার্সিটি প্রশ্ন',['V']]]],
+  ['পরীক্ষার প্রশ্ন-পুল', [['acad','Academy (অটো)','বোর্ড + নন-বোর্ড, শিক্ষার্থী নিজে বানায়',['B','N']]]]
+];
+const AV_BK = {B:'HSC Board Question', N:'HSC Non-Board Question', V:'বিগত বিশ্ববিদ্যালয়ের প্রশ্ন', P:'বিশ্ববিদ্যালয়ের প্র্যাকটিস প্রশ্ন'};
+function avFind(id){ for (const g of AV_AREAS) for (const a of g[1]) if (a[0] === id) return a; return null; }
+function avIn(a){ const names = a[3].map(k => AV_BK[k]); return Q.filter(q => names.indexOf(normBank(q.bank)) > -1); }
+function avCnt(l){ return [l.length, l.filter(q => q.status === 'প্রকাশিত').length, l.filter(q => q.status !== 'প্রকাশিত').length]; }
+function avWhere(q){
+  if (q.status !== 'প্রকাশিত') return ['<span class="pill bad">অ্যাপে আসছে না, ' + esc(q.status || 'খসড়া') + '</span>'];
+  if (!q.subject || !q.chapter) return ['<span class="pill bad">অধ্যায় নেই, কোথাও আসবে না</span>'];
+  const b = normBank(q.bank), w = [];
+  if (b === AV_BK.B) w.push('প্র্যাকটিস HSC','স্মার্ট','প্রশ্নব্যাংক HSC','Academy','Master পুল');
+  else if (b === AV_BK.N) w.push('স্মার্ট','Academy','Master পুল');
+  else if (b === AV_BK.V) w.push('প্র্যাকটিস ভার্সিটি','প্রশ্নব্যাংক ভর্তি','Mega পুল');
+  else if (b === AV_BK.P) w.push('Mega পুল');
+  return w.map(x => `<span class="pill good">${x}</span>`);
+}
+function avCrumb(){ const a = S.avA && avFind(S.avA); const p = [`<button data-a="avhome">অ্যাপ ভিউ</button>`];
+  if (a) p.push(S.avS === null ? `<b>${esc(a[1])}</b>` : `<button data-a="avarea" data-v="${a[0]}">${esc(a[1])}</button>`);
+  if (a && S.avS !== null) p.push(S.avC === null ? `<b>${esc(S.avS)}</b>` : `<button data-a="avsub" data-v="${esc(S.avS)}">${esc(S.avS)}</button>`);
+  if (a && S.avC !== null) p.push(`<b>${esc(S.avC)}</b>`);
+  return `<div class="crumb">${p.join(' › ')}</div>`; }
+function avRow(label, l, act, v){ const c = avCnt(l); return `<button class="row" data-a="${act}" data-v="${esc(v)}" style="width:100%;text-align:left;background:none;border-left:0;border-right:0;border-bottom:0;font:inherit;color:inherit;cursor:pointer"><span>${label}</span><span><span class="pill">${bn(c[0])}</span> <span class="pill good">${bn(c[1])}</span>${c[2] ? ` <span class="pill warn">${bn(c[2])}</span>` : ''} ›</span></button>`; }
+function vAppView(){
+  const title = `<div class="sec"><div><h1>অ্যাপ ভিউ</h1><p class="sub">অ্যাপে যেমন সাজানো, এখানেও তেমন। ঢুকে প্রশ্ন প্রকাশ বা এডিট করুন।</p></div></div>`;
+  if (S.avE) {
+    const el = E.filter(e => e.type === S.avE);
+    return title + `<div class="crumb"><button data-a="avhome">অ্যাপ ভিউ</button> › <b>${esc(S.avE === 'Academic' ? 'Academic (পুরোনো)' : S.avE + ' Exam')}</b></div><div class="card">` + (el.length ? el.map(e => `<div class="row"><div><div class="t">${esc(e.name)}</div><div class="s">${qcount(e)} · ${stBadge(e.status)}</div></div><button class="btn sm" data-a="avexit" data-v="${e.id}">প্রশ্ন বসান</button></div>`).join('') : '<div class="empty">এখনো কোনো পরীক্ষা নেই</div>') + `</div><div class="btns" style="margin-top:10px"><button class="btn" data-a="avexnew">＋ নতুন পরীক্ষা</button></div>`;
+  }
+  const a = S.avA && avFind(S.avA);
+  if (!a) {
+    let h = title;
+    AV_AREAS.forEach(g => { h += `<div class="avgrp">${g[0]}</div><div class="avboxes">` + g[1].map(x => { const c = avCnt(avIn(x)); return `<button class="avbox" data-a="avarea" data-v="${x[0]}"><b>${esc(x[1])}</b><small>${esc(x[2])}</small><div class="n">${bn(c[0])}</div><small>প্রকাশিত ${bn(c[1])} · খসড়া ${bn(c[2])}</small></button>`; }).join('') + '</div>'; });
+    const types = ['Master','Mega','Live'].concat(E.some(e => e.type === 'Academic') ? ['Academic'] : []);
+    h += `<div class="avgrp">পরীক্ষা (অ্যাডমিন বানায়)</div><div class="avboxes">` + types.map(t => { const el = E.filter(e => e.type === t); return `<button class="avbox" data-a="avex" data-v="${t}"><b>${t === 'Academic' ? 'Academic (পুরোনো)' : t + ' Exam'}</b><small>${bn(el.length)}টি পরীক্ষা · চালু ${bn(el.filter(e => e.status === 'চালু').length)}</small></button>`; }).join('') + '</div>';
+    return h + `<p class="s" style="margin:12px 4px 0">"Master / Mega পুল" চিপের মানে: প্রশ্নটি ওই পরীক্ষায় বসানোর জন্য বাছা যাবে। পরীক্ষায় বসালে তবেই অ্যাপে আসে।</p>`;
+  }
+  const all = avIn(a);
+  if (S.avS === null) {
+    const m = {}; all.forEach(q => { const k = q.subject || 'বিষয় নেই'; (m[k] = m[k] || []).push(q); });
+    return title + avCrumb() + `<div class="card">` + (Object.keys(m).sort().map(k => avRow(esc(k), m[k], 'avsub', k)).join('') || '<div class="empty">এখনো প্রশ্ন নেই</div>') + `</div><p class="s" style="margin:8px 4px 0">নীল = মোট · সবুজ = প্রকাশিত · হলুদ = খসড়া/রিভিউ</p>`;
+  }
+  const inSub = all.filter(q => (q.subject || 'বিষয় নেই') === S.avS);
+  if (S.avC === null) {
+    const m = {}; inSub.forEach(q => { const k = q.chapter || 'অধ্যায় নেই'; (m[k] = m[k] || []).push(q); });
+    return title + avCrumb() + `<div class="card">` + Object.keys(m).sort().map(k => avRow(k === 'অধ্যায় নেই' ? '<span style="color:var(--warn)">⚠ অধ্যায় নেই</span>' : esc(k), m[k], 'avch', k)).join('') + `</div>`;
+  }
+  const l = inSub.filter(q => (q.chapter || 'অধ্যায় নেই') === S.avC), nsel = Object.keys(S.sel).length;
+  return title + avCrumb() + (nsel ? `<div class="avbar"><b>${bn(nsel)}টি বাছা</b><button class="btn sm good" data-a="qbulk" data-v="প্রকাশিত">প্রকাশ করুন</button><button class="btn sm ghost" data-a="qbulk" data-v="খসড়া">খসড়ায় নিন</button><button class="btn sm ghost" data-a="qselnone">বাতিল</button></div>` : `<div class="btns" style="margin-bottom:8px"><button class="btn sm ghost" data-a="avselall">সব বাছুন</button></div>`) +
+    `<div class="card">` + l.map(q => `<div class="row" style="align-items:flex-start"><input type="checkbox" class="sel" data-a="qsel" data-v="${q.id}" aria-label="বাছুন"${S.sel[q.id] ? ' checked' : ''}><div style="flex:1;min-width:0"><div class="t">${esc(q.question)}</div><div class="s">${stBadge(q.status)} <span class="pill gray">${esc(bl(normBank(q.bank)))}</span> ${srcOf(q).length ? srcChips(q) : ''}</div><div class="avchips">${avWhere(q).join('')}</div><div class="btns" style="margin-top:8px"><button class="btn sm ${q.status === 'প্রকাশিত' ? 'ghost' : ''}" data-a="qtog" data-v="${q.id}">${q.status === 'প্রকাশিত' ? 'খসড়ায় নিন' : 'প্রকাশ করুন'}</button><button class="btn sm ghost" data-a="avedit" data-v="${q.id}">এডিট</button></div></div></div>`).join('') + `</div>`;
+}
 function qList(){
   const t = (S.qf || '').toLowerCase();
   let l = Q.filter(q => (S.qsub === 'সব' || q.subject === S.qsub) && (S.qch === 'সব' || q.chapter === S.qch || chMatch(q.chapter, S.qch)) && (S.qsess === 'সব' || (isV(q) ? srcMatch(q, S.qboard, S.qsess) : n2e(q.session) === n2e(S.qsess))) && (S.qunit === 'সব' || (q.unit || '').trim() === S.qunit) && (S.qst === 'সব' || q.status === S.qst) && (S.qbank === 'সব' || q.bank === S.qbank) && srcMatch(q, S.qboard, S.qyear) && qHas(q, S.qflag) &&
@@ -1076,7 +1139,7 @@ function vUser(){
   const f = {users:vUserList, res:vRes, rank:vRank, report:vReport}[S.useg] || vUserList;
   return seg('useg', USEG, S.useg) + f();
 }
-const V = {home:vHome,q:vQ,exam:vExam,user:vUser,more:vMore,set:vMore,rank:vRank,res:vRes,mission:vMission,struct:vStruct,report:vReport,notice:vNotice,admins:vAdmins,audit:vAudit,ctl:vCtl,look:vLook,backup:vBackup};
+const V = {home:vHome,q:vQ,av:vAppView,exam:vExam,user:vUser,more:vMore,set:vMore,rank:vRank,res:vRes,mission:vMission,struct:vStruct,report:vReport,notice:vNotice,admins:vAdmins,audit:vAudit,ctl:vCtl,look:vLook,backup:vBackup};
 
 function navs(){
   const cur = MOREKEYS.indexOf(S.tab) > -1 ? 'set' : S.tab;
@@ -1190,6 +1253,15 @@ document.addEventListener('click', async ev => {
     }
     case 'qselall': qList().forEach(q => { S.sel[q.id] = true; }); render(); return;
     case 'qselnone': S.sel = {}; render(); return;
+    case 'avhome': S.avA = S.avS = S.avC = S.avE = null; S.sel = {}; render(); window.scrollTo(0, 0); return;
+    case 'avarea': S.avA = v; S.avS = S.avC = S.avE = null; S.sel = {}; render(); window.scrollTo(0, 0); return;
+    case 'avsub': S.avS = v; S.avC = null; S.sel = {}; render(); window.scrollTo(0, 0); return;
+    case 'avch': S.avC = v; S.sel = {}; render(); window.scrollTo(0, 0); return;
+    case 'avex': S.avE = v; S.avA = null; render(); window.scrollTo(0, 0); return;
+    case 'avexit': S.exq = v; S.eseg = 'items'; S.iseg = 'list'; S.xasub = S.xainst = null; S.ximp = null; S.tab = 'exam'; render(); window.scrollTo(0, 0); return;
+    case 'avexnew': S.eedit = null; S.eseg = 'form'; S.tab = 'exam'; render(); window.scrollTo(0, 0); return;
+    case 'avedit': S.eq = v; S.qseg = 'form'; S.tab = 'q'; render(); window.scrollTo(0, 0); return;
+    case 'avselall': { const a = avFind(S.avA); if (a) avIn(a).filter(q => (q.subject || 'বিষয় নেই') === S.avS && (q.chapter || 'অধ্যায় নেই') === S.avC).forEach(q => { S.sel[q.id] = true; }); render(); return; }
     case 'qprev': S.qprev = S.qprev === v ? null : v; render(); return;
     case 'qtog': { const q = byId(Q, v), ns = q.status === 'প্রকাশিত' ? 'খসড়া' : 'প্রকাশিত'; if (await run(updateDoc(doc(db, 'questions', v), {status:ns, updatedAt:serverTimestamp()}), ns === 'প্রকাশিত' ? 'প্রকাশ হয়েছে' : 'খসড়া করা হয়েছে')) log('প্রশ্নের অবস্থা: ' + ns); return; }
     case 'qdup': { const q = byId(Q, v), x = {...q}; delete x.id; delete x.importBatch; if (await run(addDoc(collection(db, 'questions'), {...x, status:'খসড়া', createdAt:serverTimestamp(), updatedAt:serverTimestamp()}), 'কপি হয়েছে (খসড়া)')) log('একটি প্রশ্নের কপি করা হয়েছে'); return; }
