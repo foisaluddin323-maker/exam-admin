@@ -319,6 +319,36 @@ try { const sv = JSON.parse(localStorage.getItem('em-look') || 'null'); if (sv &
 /* ---------- ছোট সাহায্যকারী ---------- */
 let TT;
 function toast(t){ const e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(TT); TT = setTimeout(() => e.hidden = true, 2800); }
+
+/* ---------- ছবি আপলোড (Cloudinary, আনসাইনড) ---------- */
+function cldGet(){ try { return JSON.parse(localStorage.getItem('em_cld') || '{}') || {}; } catch (e) { return {}; } }
+function cldSet(o){ try { localStorage.setItem('em_cld', JSON.stringify(o)); return true; } catch (e) { return false; } }
+function shrinkImage(file, maxSide, q){
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, maxSide / Math.max(img.width, img.height));
+      const w = Math.max(1, Math.round(img.width * k)), h = Math.max(1, Math.round(img.height * k));
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      c.toBlob(b => b ? res(b) : rej(new Error('ছবি ছোট করা যায়নি')), 'image/jpeg', q);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('ছবি পড়া যায়নি')); };
+    img.src = url;
+  });
+}
+async function uploadImage(file){
+  const c = cldGet();
+  if (!c.cloud || !c.preset) throw new Error('আগে সেটিংস → অ্যাপ কন্ট্রোলে Cloud name ও Upload preset দিন');
+  const blob = await shrinkImage(file, 1400, 0.85);
+  const fd = new FormData(); fd.append('file', blob, 'question.jpg'); fd.append('upload_preset', c.preset);
+  const r = await fetch('https://api.cloudinary.com/v1_1/' + encodeURIComponent(c.cloud) + '/image/upload', {method:'POST', body:fd});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.secure_url) throw new Error((j.error && j.error.message) || 'আপলোড হয়নি');
+  return j.secure_url.replace('/upload/', '/upload/f_auto,q_auto/');
+}
+const UPBTN = id => `<button type="button" class="btn sm ghost" data-a="imgup" data-v="${id}" style="margin-top:6px">ছবি আপলোড</button>`;
 function errMsg(e){ return e && e.code === 'permission-denied' ? 'অনুমতি নেই। Firestore রুলে এই অংশ যোগ করতে হবে (সেটিংস → অ্যাডমিন ও সিকিউরিটি)।' : 'সমস্যা: ' + ((e && (e.code || e.message)) || 'অজানা'); }
 async function run(p, okMsg){ try { await p; if (okMsg) toast(okMsg); return true; } catch(e) { toast(errMsg(e)); return false; } }
 function log(m){ addDoc(collection(db,'audit'), {msg:m, by:(ME&&ME.email)||'', at:serverTimestamp()}).catch(() => {}); }
@@ -532,13 +562,13 @@ function qForm(){
   <div class="adv-toggle" data-a="adv" role="button" tabindex="0" aria-expanded="${!!(q && (q.session || q.unit))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M9 18l6-6-6-6"/></svg><span>অ্যাডভান্সড: সেশন ও ইউনিট (বিশ্ববিদ্যালয়/মেগা প্রশ্নের জন্য)</span></div>
   <div class="adv-box${q && (q.session || q.unit) ? ' open' : ''}" id="advbox"><div class="two"><div><label for="fss">সেশন</label><input id="fss" placeholder="যেমন ২০২২-২৩" value="${esc(v('session',''))}"></div><div><label for="fun">ইউনিট</label><input id="fun" placeholder="যেমন ক ইউনিট" value="${esc(v('unit',''))}"></div></div></div>
   <label for="fstim">উদ্দীপক (ঐচ্ছিক)</label><textarea id="fstim" style="min-height:64px" placeholder="উদ্দীপক থাকলে এখানে লিখুন">${esc(v('stimulus',''))}</textarea>
-  <label for="fsi">উদ্দীপকের ছবির লিংক (ঐচ্ছিক)</label><input id="fsi" placeholder="https://..." value="${esc(v('stimulusImageUrl',''))}">
+  <label for="fsi">উদ্দীপকের ছবির লিংক (ঐচ্ছিক)</label><input id="fsi" placeholder="https://..." value="${esc(v('stimulusImageUrl',''))}">${UPBTN('fsi')}
   <label for="fq1">প্রশ্ন</label><textarea id="fq1" required>${esc(v('question',''))}</textarea>
   <label for="fst2">বহুপদী বিবৃতি (ঐচ্ছিক, প্রতি লাইনে একটি: i, ii, iii)</label><textarea id="fst2" style="min-height:64px" placeholder="প্রতি লাইনে একটি বিবৃতি">${esc(Array.isArray(v('statements',[])) ? v('statements',[]).join('\n') : '')}</textarea>
   <label>অপশন (সঠিকটির পাশে গোল চিহ্নে ট্যাপ করুন)</label>${[0,1,2,3].map(i => `<div class="opt"><input type="radio" name="ans" value="${i}" id="r${i}" aria-label="সঠিক উত্তর ${i + 1}"${q && q.answer === i ? ' checked' : ''}><input type="text" id="o${i}" placeholder="${L[i]}) অপশন" value="${esc(q ? q.options[i] : '')}"></div>`).join('')}
-  <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">অপশনের ছবির লিংক (ঐচ্ছিক)</summary>${[0,1,2,3].map(i => `<label for="oi${i}">${L[i]}) অপশনের ছবি</label><input id="oi${i}" placeholder="https://..." value="${esc((v('optionImageUrls',[]) || [])[i] || '')}">`).join('')}</details>
+  <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">অপশনের ছবির লিংক (ঐচ্ছিক)</summary>${[0,1,2,3].map(i => `<label for="oi${i}">${L[i]}) অপশনের ছবি</label><input id="oi${i}" placeholder="https://..." value="${esc((v('optionImageUrls',[]) || [])[i] || '')}">${UPBTN('oi' + i)}`).join('')}</details>
   <label for="fe">ব্যাখ্যা</label><textarea id="fe" style="min-height:64px">${esc(v('explanation',''))}</textarea>
-  <label for="fi">প্রশ্নের ছবির লিংক (ঐচ্ছিক)</label><input id="fi" value="${esc(v('imageUrl',''))}">
+  <label for="fi">প্রশ্নের ছবির লিংক (ঐচ্ছিক)</label><input id="fi" value="${esc(v('imageUrl',''))}">${UPBTN('fi')}
   <div class="btns" style="margin-top:14px"><button class="btn" type="submit">${q ? 'পরিবর্তন সেভ করুন' : 'সেভ করুন'}</button>${q ? '<button class="btn ghost" type="button" data-a="qcancel">বাতিল</button>' : ''}</div><div class="msg" id="fmsg">সঠিক উত্তর না বেছে সেভ করা যাবে না। উত্তর কখনো আন্দাজ করা হবে না।</div></form>`;
 }
 function chMatch(qc, c){
@@ -1109,8 +1139,8 @@ function vReport(){
 function vNotice(){
   const L2 = N.slice().sort((a, b) => tsSec(b.at) - tsSec(a.at));
   return `<div class="sec"><div><h1>নোটিশ</h1><p class="sub">অ্যাপে ব্যানার ও নোটিফিকেশন তালিকায় দেখানোর জন্য</p></div></div><div class="cols2"><div class="card"><h2>নতুন নোটিশ</h2><label for="ntt">শিরোনাম</label><input id="ntt" placeholder="ছোট শিরোনাম"><label for="nt">বার্তা</label><textarea id="nt"></textarea><div class="two"><div><label for="na">কাকে পাঠাবেন</label><select id="na">${opts(['সবাই','চালু পরীক্ষার অংশগ্রহণকারী','শুধু সক্রিয় ইউজার'], 'সবাই')}</select></div><div><label for="nk">ধরন</label><select id="nk">${opts(['নোটিশ','জরুরি ব্যানার','পরীক্ষা','আপডেট','নতুন প্রশ্ন'], 'নোটিশ')}</select></div></div>
-  <div class="two"><div><label for="nl">লিংক (ঐচ্ছিক)</label><input id="nl" placeholder="https://..."></div><div><label for="nx">কবে পর্যন্ত দেখাবে (ঐচ্ছিক)</label><input id="nx" type="date"></div></div><div style="margin-top:12px"><button class="btn" data-a="sendn">সেভ ও পাঠান</button></div></div>
-  <div class="card"><h2>আগের নোটিশ</h2>${L2.length ? L2.map(n => `<div class="row"><div><div class="t">${n.title ? '<b>' + esc(n.title) + '</b> · ' : ''}${esc(n.text)}</div><div class="s">${esc(n.kind || '')} · ${esc(n.audience || '')} · ${esc(fmtDate(n.at))}${n.expiry ? ' · শেষ ' + esc(n.expiry) : ''}${n.link ? ' · লিংক আছে' : ''}</div></div><div style="display:flex;gap:8px;align-items:center">${sw(`data-a="ntog" data-v="${n.id}"`, n.active !== false, 'চালু বা বন্ধ')}${delBtn('n' + n.id, 'deln', n.id)}</div></div>`).join('') : '<div class="empty">কোনো নোটিশ নেই</div>'}</div></div>`;
+  <div class="two"><div><label for="nl">লিংক (ঐচ্ছিক)</label><input id="nl" placeholder="https://..."></div><div><label for="nx">কবে পর্যন্ত দেখাবে (ঐচ্ছিক)</label><input id="nx" type="date"></div></div><label style="display:flex;gap:10px;align-items:center;margin-top:12px;font-weight:600"><input id="np" type="checkbox" style="width:auto;margin:0"> ফোনে শব্দ করে জানাও</label><div class="s" style="margin-top:4px">টিক দিলে ছাত্রদের ফোনে শব্দসহ নোটিফিকেশন যাবে (অ্যাপ খোলা থাকলে সঙ্গে সঙ্গে, বন্ধ থাকলে ১৫-৩০ মিনিটের মধ্যে)।</div><div style="margin-top:12px"><button class="btn" data-a="sendn">সেভ ও পাঠান</button></div></div>
+  <div class="card"><h2>আগের নোটিশ</h2>${L2.length ? L2.map(n => `<div class="row"><div><div class="t">${n.title ? '<b>' + esc(n.title) + '</b> · ' : ''}${esc(n.text)}</div><div class="s">${esc(n.kind || '')} · ${esc(n.audience || '')} · ${esc(fmtDate(n.at))}${n.expiry ? ' · শেষ ' + esc(n.expiry) : ''}${n.link ? ' · লিংক আছে' : ''}${n.push ? ' · 🔔 শব্দসহ' : ''}</div></div><div style="display:flex;gap:8px;align-items:center">${sw(`data-a="ntog" data-v="${n.id}"`, n.active !== false, 'চালু বা বন্ধ')}${delBtn('n' + n.id, 'deln', n.id)}</div></div>`).join('') : '<div class="empty">কোনো নোটিশ নেই</div>'}</div></div>`;
 }
 function vCtl(){
   const c = CFG.app, r = (k, t, s) => `<div class="row"><div><div class="t">${t}</div><div class="s">${s}</div></div>${sw(`data-a="ctl" data-v="${k}"`, c[k], t)}</div>`;
@@ -1120,6 +1150,9 @@ function vCtl(){
   <label for="cmm">মেইনটেন্যান্সের বার্তা</label><textarea id="cmm" style="min-height:64px" placeholder="যেমন: কিছুক্ষণের জন্য সার্ভিস বন্ধ আছে">${esc(c.maintMsg)}</textarea>
   <div class="two"><div><label for="csu">প্লে স্টোর / আপডেট লিংক</label><input id="csu" value="${esc(c.storeUrl)}" placeholder="https://..."></div><div><label for="ccm">কমিউনিটি গ্রুপ লিংক</label><input id="ccm" value="${esc(c.community)}" placeholder="https://..."></div></div>
   <label for="cs">সাপোর্ট ইমেইল</label><input id="cs" value="${esc(c.support)}"><div style="margin-top:12px"><button class="btn" data-a="savec">সেভ করুন</button></div></div>
+  <div class="card" style="margin-top:12px"><h2>ছবি আপলোড সেটিং (Cloudinary)</h2><p class="sub">প্রশ্নের ফর্মে "ছবি আপলোড" বাটন কাজ করার জন্য। cloudinary.com-এ ফ্রি একাউন্ট খুলে Cloud name আর Unsigned Upload preset দিন। এটা শুধু এই ফোনের ব্রাউজারে সেভ থাকে, গোপন কিছু নয়।</p>
+  <div class="two"><div><label for="cdn">Cloud name</label><input id="cdn" value="${esc(cldGet().cloud || '')}" placeholder="যেমন dxyz123"></div><div><label for="cdp">Upload preset</label><input id="cdp" value="${esc(cldGet().preset || '')}" placeholder="যেমন exam_master"></div></div>
+  <div style="margin-top:12px"><button class="btn" data-a="cldsave">সেভ করুন</button> <span class="s">${cldGet().cloud && cldGet().preset ? 'সেট করা আছে ✓' : 'এখনও সেট করা হয়নি'}</span></div></div>
   <div class="msg">এই সেটিং Firebase-এর config/app-এ সেভ হয়। অ্যাপকে এগুলো পড়ে কাজ করতে হবে, সেজন্য AI Studio-র আলাদা প্রম্পট লাগবে।</div>`;
 }
 function vBackup(){
@@ -1132,7 +1165,7 @@ function vBackup(){
   <button class="btn ghost" data-a="expu">ইউজার (CSV)</button></div></div>
   <div class="card"><h2>Excel / CSV টেমপ্লেট</h2><p class="sub">এই ফাইল Excel বা Google Sheets-এ খুলে প্রশ্ন বসান, তারপর "প্রশ্ন → বাল্ক ইমপোর্ট"-এ দিন। উদাহরণের দুটি সারি মুছে দেবেন।</p><div class="btns" style="margin-top:10px;flex-direction:column;align-items:stretch"><button class="btn" data-a="tpl">টেমপ্লেট নামান (CSV)</button></div>
   <div class="msg">কলাম: question, a, b, c, d, answer (ক/খ/গ/ঘ), explanation, subject, chapter, board, year, session, unit, difficulty, stimulus (উদ্দীপক), statements (বিবৃতি, | দিয়ে আলাদা), imageUrl, stimulusImageUrl, imageA…imageD (অপশনের ছবি), bank, status।</div></div></div>
-  <div class="card" style="margin-top:12px"><h2>ছবির লিংক কীভাবে দেবেন</h2><div class="msg">১) GitHub-এ আপনার রিপোজিটরিতে "images" নামে ফোল্ডার খুলে ছবি আপলোড করুন। ২) ছবি খুলে "Raw" বা "Download" চেপে যে লিংক পাবেন সেটা দিন। github.com/.../blob/... লিংক দিলেও চলবে, ইমপোর্টে নিজে raw লিংকে বদলে যাবে। ৩) প্রশ্নের তালিকায় "প্রিভিউ" চেপে ছবি আসছে কিনা দেখে নিন।</div></div>`;
+  <div class="card" style="margin-top:12px"><h2>ছবির লিংক কীভাবে দেবেন</h2><div class="msg"><b>সহজ উপায়:</b> প্রশ্নের ফর্মে "ছবি আপলোড" বাটন চাপুন, ফোন থেকে ছবি বেছে নিন, লিংক নিজে বসে যাবে (আগে সেটিংস → অ্যাপ কন্ট্রোলে Cloudinary সেট করতে হবে)।<br>অন্য উপায়: ১) GitHub-এ আপনার রিপোজিটরিতে "images" নামে ফোল্ডার খুলে ছবি আপলোড করুন। ২) ছবি খুলে "Raw" বা "Download" চেপে যে লিংক পাবেন সেটা দিন। github.com/.../blob/... লিংক দিলেও চলবে, ইমপোর্টে নিজে raw লিংকে বদলে যাবে। ৩) প্রশ্নের তালিকায় "প্রিভিউ" চেপে ছবি আসছে কিনা দেখে নিন।</div></div>`;
 }
 
 function vUser(){
@@ -1308,6 +1341,13 @@ document.addEventListener('click', async ev => {
     case 'dupex': { const e = byId(E, v), x = {...e}; delete x.id; if (await run(addDoc(collection(db, 'exams'), {...x, name:e.name + ' (কপি)', status:'খসড়া', live:false, resultPublished:false, createdAt:serverTimestamp()}), 'পরীক্ষার কপি হয়েছে (খসড়া)')) log('পরীক্ষার কপি: ' + e.name); return; }
     case 'xclear': { if (!ask('xclear')) return; const e = byId(E, S.exq); if (await run(updateDoc(doc(db, 'exams', e.id), {items:[]}), 'সব প্রশ্ন মুছে গেছে')) log(e.name + ': সব প্রশ্ন সরানো হয়েছে'); return; }
     case 'uopen': S.us = S.us === v ? null : v; render(); return;
+    case 'cldsave': { const cloud = ($('cdn').value || '').trim(), preset = ($('cdp').value || '').trim(); if (!cloud || !preset) { toast('Cloud name ও Upload preset দুটোই দিন'); return; } toast(cldSet({cloud, preset}) ? 'সেভ হয়েছে' : 'সেভ করা যায়নি'); render(); return; }
+    case 'imgup': { const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*';
+      f.onchange = async () => { const file = f.files && f.files[0]; if (!file) return; toast('ছবি আপলোড হচ্ছে...');
+        try { const url = await uploadImage(file), t = $(v); if (t) { t.value = url; t.dispatchEvent(new Event('input', {bubbles:true}));
+            let p = t.parentNode.querySelector('.imgpv[data-for="' + v + '"]'); if (!p) { p = document.createElement('img'); p.className = 'imgpv'; p.dataset.for = v; p.style.cssText = 'max-height:90px;max-width:100%;margin-top:6px;border-radius:8px;display:block'; (t.nextElementSibling || t).after(p); } p.src = url; }
+          toast('ছবি আপলোড হয়েছে ✓'); } catch (e) { toast(e.message || 'আপলোড হয়নি'); } };
+      f.click(); return; }
     case 'shot': { const u = byId(U, v); if (await run(updateDoc(doc(db, 'users', v), {allowScreenshot: !u.allowScreenshot}), u.allowScreenshot ? 'অনুমতি বাতিল হয়েছে' : 'অনুমতি দেওয়া হয়েছে')) log(userName(u) + (u.allowScreenshot ? ': স্ক্রিনশটের অনুমতি বাতিল' : ': স্ক্রিনশটের অনুমতি দেওয়া হয়েছে')); return; }
     case 'blk': { const u = byId(U, v); if (await run(updateDoc(doc(db, 'users', v), {blocked: !u.blocked}), u.blocked ? 'আনব্লক হয়েছে' : 'ব্লক হয়েছে')) log(userName(u) + (u.blocked ? ' আনব্লক' : ' ব্লক') + ' করা হয়েছে'); return; }
     case 'xp': { const i = v.lastIndexOf(':'), id = v.slice(0, i), d = +v.slice(i + 1), u = byId(U, id); if (await run(updateDoc(doc(db, 'users', id), {xp: increment(d)}), 'XP আপডেট হয়েছে')) log(userName(u) + '-এর XP ' + (d > 0 ? 'বাড়ানো' : 'কমানো') + ' হয়েছে'); return; }
@@ -1322,7 +1362,7 @@ document.addEventListener('click', async ev => {
     case 'fixr': S.eq = v; S.qseg = 'form'; S.tab = 'q'; render(); window.scrollTo(0, 0); return;
     case 'rsolve': await run(updateDoc(doc(db, 'reports', v), {status:'সমাধান হয়েছে'}), 'সমাধান হিসেবে চিহ্নিত'); return;
     case 'rdrop': await run(deleteDoc(doc(db, 'reports', v)), 'রিপোর্ট বাতিল হয়েছে'); return;
-    case 'sendn': { const nt = $('nt'); if (!nt.value.trim()) return toast('বার্তা লিখুন'); if (await run(addDoc(collection(db, 'notices'), {title:$('ntt').value.trim(), text:nt.value.trim(), audience:$('na').value, kind:$('nk').value, link:$('nl').value.trim(), expiry:$('nx').value || '', active:true, at:serverTimestamp()}), 'নোটিশ সেভ হয়েছে')) { log('নোটিশ পাঠানো হয়েছে'); nt.value = ''; $('ntt').value = ''; $('nl').value = ''; render(); } return; }
+    case 'sendn': { const nt = $('nt'); if (!nt.value.trim()) return toast('বার্তা লিখুন'); if (await run(addDoc(collection(db, 'notices'), {title:$('ntt').value.trim(), text:nt.value.trim(), audience:$('na').value, kind:$('nk').value, link:$('nl').value.trim(), expiry:$('nx').value || '', active:true, push:!!$('np').checked, at:serverTimestamp()}), 'নোটিশ সেভ হয়েছে')) { log('নোটিশ পাঠানো হয়েছে'); nt.value = ''; $('ntt').value = ''; $('nl').value = ''; $('np').checked = false; render(); } return; }
     case 'deln': if (!ask('n' + v)) return; await run(deleteDoc(doc(db, 'notices', v)), 'নোটিশ মুছে গেছে'); return;
     case 'savec': if (await run(setDoc(doc(db, 'config', 'app'), {ver:$('cv').value.trim(), minVer:$('cmv').value.trim(), maintMsg:$('cmm').value.trim(), storeUrl:$('csu').value.trim(), community:$('ccm').value.trim(), support:$('cs').value.trim()}, {merge:true}), 'সেভ হয়েছে')) log('অ্যাপের তথ্য আপডেট হয়েছে'); return;
     case 'copyrules': { const t = $('rulebox'); try { await navigator.clipboard.writeText(t.value); toast('কপি হয়েছে'); } catch(e) { t.select(); toast('লেখাটি বাছা হয়েছে, কপি করে নিন'); } return; }
