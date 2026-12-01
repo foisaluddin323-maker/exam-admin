@@ -116,6 +116,17 @@ label{display:block;font-size:.88em;color:var(--muted);margin:12px 0 4px}
 .menu span.d{font-size:.88em;color:var(--muted)}
 .alert{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:12px;background:var(--warn-soft);color:var(--warn);margin-top:8px}
 .alert.bad{background:var(--bad-soft);color:var(--bad)}
+.uchips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px}
+.uchip{flex:none;border:1px solid var(--line);background:var(--card,var(--bg));color:inherit;border-radius:99px;padding:6px 12px;font:inherit;font-size:.86em;cursor:pointer}
+.uchip b{margin-left:4px}.uchip[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.ubar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.urow{padding:10px 0;border-top:1px solid var(--line)}.urow:first-child{border-top:0}.urow.sel{background:var(--accent-soft);border-radius:12px;padding-left:6px;padding-right:6px}
+.uhead{display:flex;gap:10px;align-items:center}
+.ucheck{flex:none;width:26px;height:26px;border-radius:8px;border:2px solid var(--line);background:none;color:#fff;font-weight:700;cursor:pointer;display:grid;place-items:center;padding:0}
+.ucheck[aria-pressed="true"]{background:var(--accent);border-color:var(--accent)}
+.uav{position:relative;flex:none;width:40px;height:40px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:700;display:grid;place-items:center}
+.uav.g{background:var(--line);color:inherit}.uav i{position:absolute;right:0;bottom:0;width:11px;height:11px;border-radius:50%;background:var(--good);border:2px solid var(--bg)}
+.uinfo{flex:1;min-width:0;cursor:pointer}.uinfo .s{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .panel{background:var(--bg);border-radius:12px;padding:12px;margin-top:10px}
 .themes{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .themes button{border:2px solid var(--line);background:var(--surface);border-radius:14px;padding:12px;text-align:left}
@@ -1121,15 +1132,51 @@ function impReportCard(){
 function userName(u){ return u.name || u.displayName || 'নাম নেই'; }
 const UFIELDS = [['appVersion','অ্যাপ ভার্সন'],['email','ইমেইল'],['phone','ফোন'],['college','কলেজ'],['institution','প্রতিষ্ঠান'],['studentClass','শ্রেণি'],['target','লক্ষ্য'],['district','জেলা'],['deviceModel','ডিভাইস'],['accountStatus','অ্যাকাউন্ট']];
 const isVer = u => !!(u.isEmailVerified || u.emailVerified);
+function uShort(u){ return String(u.id || '').slice(-4); }
+function uMatch(u, f, now){
+  const act = tsSec(u.lastActiveAt);
+  if (f === 'সব') return true;
+  if (f === 'সক্রিয়') return !u.blocked;
+  if (f === 'ব্লক') return !!u.blocked;
+  if (f === 'অতিথি') return !!u.isGuest;
+  if (f === 'রেজিস্টার্ড') return !u.isGuest;
+  if (f === 'ভেরিফাই হয়নি') return !isVer(u) && !u.isGuest;
+  if (f === 'এখন সক্রিয়') return act > now - 600;
+  if (f === 'আজ সক্রিয়') return act > now - 86400;
+  if (f === 'নিষ্ক্রিয় (৭ দিন+)') return !act || act < now - 7 * 86400;
+  return tsSec(u.createdAt) > now - 7 * 86400;
+}
 function vUserList(){
   const t = S.uq.toLowerCase(), now = Date.now() / 1000;
-  const l = U.filter(u => (!t || JSON.stringify(u).toLowerCase().includes(t)) && (S.ufil === 'সব' || (S.ufil === 'ব্লক' ? u.blocked : S.ufil === 'সক্রিয়' ? !u.blocked : S.ufil === 'ভেরিফাই হয়নি' ? (!isVer(u) && !u.isGuest) : S.ufil === 'অতিথি' ? !!u.isGuest : S.ufil === 'আজ সক্রিয়' ? tsSec(u.lastActiveAt) > now - 86400 : S.ufil === 'এখন সক্রিয়' ? tsSec(u.lastActiveAt) > now - 600 : tsSec(u.createdAt) > now - 7 * 86400)));
-  if (S.usort === 'XP') l.sort((a, b) => (b.xp || 0) - (a.xp || 0)); else if (S.usort === 'সর্বশেষ সক্রিয়') l.sort((a, b) => tsSec(b.lastActiveAt) - tsSec(a.lastActiveAt)); else if (S.usort === 'নাম') l.sort((a, b) => userName(a).localeCompare(userName(b))); else l.sort((a, b) => tsSec(b.createdAt) - tsSec(a.createdAt));
-  return `<div class="sec"><div><h1>ইউজার ম্যানেজার</h1><p class="sub">মোট ${bn(U.length)} জন · আজ সক্রিয় ${bn(U.filter(u => tsSec(u.lastActiveAt) > now - 86400).length)} · এখন সক্রিয় ${bn(U.filter(u => tsSec(u.lastActiveAt) > now - 600).length)} · অতিথি ${bn(U.filter(u => u.isGuest).length)} · ইমেইল ভেরিফাই ${bn(U.filter(isVer).length)} · ব্লক ${bn(U.filter(u => u.blocked).length)} · এই সপ্তাহে নতুন ${bn(U.filter(u => tsSec(u.createdAt) > now - 7 * 86400).length)}</p></div><button class="btn sm ghost" data-a="expu">CSV নামান</button></div>
-  <div class="tools"><input id="us" placeholder="নাম, ইমেইল বা ফোন দিয়ে খুঁজুন" value="${esc(S.uq)}" aria-label="খুঁজুন"><select id="ufil" aria-label="ফিল্টার">${opts(['সব','সক্রিয়','এখন সক্রিয়','আজ সক্রিয়','ব্লক','অতিথি','ভেরিফাই হয়নি','নতুন (৭ দিন)'], S.ufil)}</select><select id="usort" aria-label="সাজান">${opts(['নতুন','সর্বশেষ সক্রিয়','XP','নাম'], S.usort)}</select></div><div class="card">
-  ${l.length ? l.slice(0, S.ulimit).map(u => { const open = S.us === u.id; return `<div class="row" style="display:block"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><div style="min-width:0"><div class="t">${esc(userName(u))} ${u.blocked ? '<span class="pill bad">ব্লক</span>' : ''} ${u.allowScreenshot ? '<span class="pill">স্ক্রিনশট অনুমতি</span>' : ''} ${u.isGuest ? '<span class="pill gray">অতিথি</span>' : (isVer(u) ? '' : '<span class="pill warn">ভেরিফাই হয়নি</span>')}</div><div class="s">${esc(u.email || u.phone || u.id)} · XP ${bn(u.xp || 0)}</div><div class="s">${tsSec(u.lastActiveAt) > now - 600 ? '<span class="pill good">এখন সক্রিয়</span> ' : ''}সর্বশেষ সক্রিয়: ${agoBn(tsSec(u.lastActiveAt))}</div></div><button class="btn sm ghost" data-a="uopen" data-v="${u.id}">${open ? 'বন্ধ' : 'খুলুন'}</button></div>
-  ${open ? `<div class="panel">${UFIELDS.filter(f => u[f[0]]).map(f => `<div class="s"><b>${f[1]}:</b> ${esc(u[f[0]])}</div>`).join('')}<div class="s"><b>যোগ দিয়েছে:</b> ${esc(fmtDate(u.createdAt) || '—')}</div><div class="s"><b>ID:</b> ${esc(u.id)}</div><div class="btns" style="margin-top:10px"><button class="btn sm ${u.blocked ? 'good' : 'danger'}" data-a="blk" data-v="${u.id}">${u.blocked ? 'আনব্লক' : 'ব্লক করুন'}</button><button class="btn sm ghost" data-a="shot" data-v="${u.id}">${u.allowScreenshot ? 'স্ক্রিনশট অনুমতি বাতিল' : 'স্ক্রিনশটের অনুমতি দিন'}</button><button class="btn sm ghost" data-a="xp" data-v="${u.id}:50">+৫০ XP</button><button class="btn sm ghost" data-a="xp" data-v="${u.id}:-50">−৫০ XP</button><button class="btn sm ghost" data-a="rkhide" data-v="${u.id}">${u.hidden ? 'তালিকায় দেখান' : 'মেধা তালিকা থেকে লুকান'}</button>${delBtn('rp' + u.id, 'reset', u.id, 'XP রিসেট')}${delBtn('du' + u.id, 'delu', u.id, 'ইউজার মুছুন')}</div><div class="s" style="margin-top:8px">'ইউজার মুছুন' দিলে তালিকা থেকে নাম ও স্কোর মুছে যায়। লগইন অ্যাকাউন্ট Firebase Console → Authentication থেকে আলাদা মুছতে হয়। না চাইলে 'ব্লক করুন' ব্যবহার করুন।</div></div>` : ''}</div>`; }).join('') + (l.length > S.ulimit ? `<div style="text-align:center;margin-top:10px"><button class="btn ghost" data-a="umore">আরও দেখুন (${bn(l.length - S.ulimit)} জন বাকি)</button></div>` : '') : '<div class="empty">কেউ পাওয়া যায়নি</div>'}</div>
-  <div class="msg">ব্লক করলে ছাত্র অ্যাপে ঢুকতে পারবে না। স্ক্রিনশটের অনুমতি দিলে শুধু ওই ছাত্র স্ক্রিনশট নিতে পারবে, যদিও সবার জন্য বন্ধ থাকে।</div>`;
+  S.usel = S.usel || {};
+  Object.keys(S.usel).forEach(k => { if (!byId(U, k)) delete S.usel[k]; });
+  const l = U.filter(u => (!t || JSON.stringify(u).toLowerCase().includes(t)) && uMatch(u, S.ufil, now));
+  if (S.usort === 'XP') l.sort((a, b) => (b.xp || 0) - (a.xp || 0));
+  else if (S.usort === 'সর্বশেষ সক্রিয়') l.sort((a, b) => tsSec(b.lastActiveAt) - tsSec(a.lastActiveAt));
+  else if (S.usort === 'নাম') l.sort((a, b) => userName(a).localeCompare(userName(b), 'bn'));
+  else l.sort((a, b) => tsSec(b.createdAt) - tsSec(a.createdAt));
+  const chips = [['সব', U.length], ['এখন সক্রিয়', U.filter(u => tsSec(u.lastActiveAt) > now - 600).length], ['আজ সক্রিয়', U.filter(u => tsSec(u.lastActiveAt) > now - 86400).length], ['নতুন (৭ দিন)', U.filter(u => tsSec(u.createdAt) > now - 7 * 86400).length], ['রেজিস্টার্ড', U.filter(u => !u.isGuest).length], ['অতিথি', U.filter(u => u.isGuest).length], ['ব্লক', U.filter(u => u.blocked).length]];
+  window.__ul = l.map(u => u.id);
+  const nSel = Object.keys(S.usel).length, allSel = l.length > 0 && l.slice(0, S.ulimit).every(u => S.usel[u.id]);
+  const row = u => {
+    const open = S.us === u.id, act = tsSec(u.lastActiveAt), online = act > now - 600, sel = !!S.usel[u.id];
+    const nm = userName(u), init = esc((nm.trim().charAt(0) || '?').toUpperCase());
+    const line2 = [u.phone, u.email, u.college || u.institution, u.district].filter(Boolean).join(' · ') || ('ID …' + uShort(u));
+    return `<div class="urow${sel ? ' sel' : ''}"><div class="uhead">
+      <button type="button" class="ucheck" data-a="usel" data-v="${u.id}" aria-pressed="${sel}" aria-label="বাছুন">${sel ? '✓' : ''}</button>
+      <div class="uav${u.isGuest ? ' g' : ''}">${init}${online ? '<i></i>' : ''}</div>
+      <div class="uinfo" data-a="uopen" data-v="${u.id}"><div class="t">${esc(nm)}${u.isGuest ? ' <span class="s">#' + esc(uShort(u)) + '</span>' : ''} ${u.blocked ? '<span class="pill bad">ব্লক</span>' : ''} ${u.isGuest ? '<span class="pill gray">অতিথি</span>' : (isVer(u) ? '' : '<span class="pill warn">ভেরিফাই হয়নি</span>')} ${u.allowScreenshot ? '<span class="pill">স্ক্রিনশট অনুমতি</span>' : ''}</div>
+        <div class="s">${esc(line2)}</div>
+        <div class="s">XP ${bn(u.xp || 0)} · ${online ? '<b style="color:var(--good)">এখন সক্রিয়</b>' : 'সর্বশেষ ' + agoBn(act)}</div></div>
+      <button class="btn sm ghost" data-a="uopen" data-v="${u.id}">${open ? 'বন্ধ' : 'খুলুন'}</button></div>
+    ${open ? `<div class="panel">${UFIELDS.filter(f => u[f[0]]).map(f => `<div class="s"><b>${f[1]}:</b> ${esc(u[f[0]])}</div>`).join('')}<div class="s"><b>যোগ দিয়েছে:</b> ${esc(fmtDate(u.createdAt) || '—')}</div><div class="s"><b>ID:</b> ${esc(u.id)}</div><div class="btns" style="margin-top:10px"><button class="btn sm ${u.blocked ? 'good' : 'danger'}" data-a="blk" data-v="${u.id}">${u.blocked ? 'আনব্লক' : 'ব্লক করুন'}</button><button class="btn sm ghost" data-a="shot" data-v="${u.id}">${u.allowScreenshot ? 'স্ক্রিনশট অনুমতি বাতিল' : 'স্ক্রিনশটের অনুমতি দিন'}</button><button class="btn sm ghost" data-a="xp" data-v="${u.id}:50">+৫০ XP</button><button class="btn sm ghost" data-a="xp" data-v="${u.id}:-50">−৫০ XP</button><button class="btn sm ghost" data-a="rkhide" data-v="${u.id}">${u.hidden ? 'তালিকায় দেখান' : 'মেধা তালিকা থেকে লুকান'}</button>${delBtn('rp' + u.id, 'reset', u.id, 'XP রিসেট')}${delBtn('du' + u.id, 'delu', u.id, 'ইউজার মুছুন')}</div></div>` : ''}</div>`;
+  };
+  return `<div class="sec"><div><h1>ইউজার ম্যানেজার</h1><p class="sub">মোট ${bn(U.length)} জন · দেখানো হচ্ছে ${bn(l.length)} জন</p></div><button class="btn sm ghost" data-a="expu">CSV নামান</button></div>
+  <div class="uchips">${chips.map(c => `<button type="button" class="uchip" data-a="ufq" data-v="${esc(c[0])}" aria-pressed="${S.ufil === c[0]}">${c[0]} <b>${bn(c[1])}</b></button>`).join('')}</div>
+  <div class="tools"><input id="us" placeholder="নাম, ইমেইল, ফোন, কলেজ বা জেলা দিয়ে খুঁজুন" value="${esc(S.uq)}" aria-label="খুঁজুন"><select id="ufil" aria-label="ফিল্টার">${opts(['সব','সক্রিয়','এখন সক্রিয়','আজ সক্রিয়','নিষ্ক্রিয় (৭ দিন+)','রেজিস্টার্ড','অতিথি','ব্লক','ভেরিফাই হয়নি','নতুন (৭ দিন)'], S.ufil)}</select><select id="usort" aria-label="সাজান">${opts(['নতুন','সর্বশেষ সক্রিয়','XP','নাম'], S.usort)}</select></div>
+  <div class="ubar"><button type="button" class="btn sm ghost" data-a="uselall">${allSel ? 'বাছাই বাতিল' : 'এই তালিকার সব বাছুন'}</button>${nSel ? `<span class="s"><b>${bn(nSel)} জন বাছা</b></span><button class="btn sm danger" data-a="ubulkblk" data-v="1">ব্লক</button><button class="btn sm ghost" data-a="ubulkblk" data-v="0">আনব্লক</button>${delBtn('ubd', 'ubulkdel', '', S.cf === 'ubd' ? 'নিশ্চিত করুন' : 'মুছুন')}<button class="btn sm ghost" data-a="uclr">বাতিল</button>` : ''}</div>
+  <div class="card ulist">${l.length ? l.slice(0, S.ulimit).map(row).join('') + (l.length > S.ulimit ? `<div style="text-align:center;margin-top:10px"><button class="btn ghost" data-a="umore">আরও দেখুন (${bn(l.length - S.ulimit)} জন বাকি)</button></div>` : '') : '<div class="empty">কেউ পাওয়া যায়নি</div>'}</div>
+  <div class="msg">ব্লক করলে ইউজার অ্যাপে ঢুকতে পারবে না। "মুছুন" দিলে শুধু তালিকা ও স্কোর থেকে নাম যায়, লগইন অ্যাকাউন্ট Firebase Console → Authentication থেকে আলাদা মুছতে হয়। কাউকে আটকাতে চাইলে মোছার বদলে ব্লক করুন।</div>`;
 }
 function vReport(){
   const f = S.rf, l = R.filter(r => f === 'সব' || (f === 'খোলা') === ((r.status || 'খোলা') === 'খোলা'));
@@ -1220,7 +1267,7 @@ async function batchDo(ids, fn){ for (let i = 0; i < ids.length; i += 400) { con
 document.addEventListener('click', async ev => {
   const b = ev.target.closest('[data-a]'); if (!b || b.tagName === 'INPUT' || b.tagName === 'SELECT') return;
   const a = b.dataset.a, v = b.dataset.v;
-  if (S.cf && !/^(delq|dele|deln|delc|delm|reset|xdel|qbulkdel|xclear|undoimp)$/.test(a)) S.cf = null;
+  if (S.cf && !/^(delq|dele|deln|delc|delm|reset|xdel|qbulkdel|xclear|undoimp|delu|ubulkdel)$/.test(a)) S.cf = null;
   switch (a) {
     case 'login': return login();
     case 'go': return go(v);
@@ -1338,6 +1385,12 @@ document.addEventListener('click', async ev => {
     case 'tpl': dl('exam-master-question-template.csv', toCSV([
       {question:'SI পদ্ধতিতে বলের একক কোনটি?', a:'জুল', b:'নিউটন', c:'ওয়াট', d:'প্যাসকেল', answer:'খ', explanation:'বলের SI একক নিউটন (N)।', subject:'পদার্থবিজ্ঞান ১ম পত্র', chapter:'৪র্থ: নিউটনিয়ান বলবিদ্যা', board:'ঢাকা', year:'2024', difficulty:'সহজ'},
       {question:'নিচের কোনটি সঠিক?', a:'i ও ii', b:'i ও iii', c:'ii ও iii', d:'i, ii ও iii', answer:'ক', explanation:'বল ভেক্টর রাশি।', subject:'পদার্থবিজ্ঞান ১ম পত্র', chapter:'৪র্থ: নিউটনিয়ান বলবিদ্যা', board:'ঢাকা', year:'2024', difficulty:'মাঝারি', stimulus:'একটি বস্তুর ভর ২ কেজি, ত্বরণ ৩ মি/সে²।', statements:'বলের মান ৬ N | বলের একক নিউটন | বল স্কেলার রাশি', imageUrl:'https://raw.githubusercontent.com/আপনার-নাম/রেপো/main/images/q2.png'}], QCOLS), 'text/csv;charset=utf-8'); return;
+    case 'ufq': S.ufil = v; S.ulimit = 50; render(); return;
+    case 'usel': S.usel = S.usel || {}; if (S.usel[v]) delete S.usel[v]; else S.usel[v] = 1; render(); return;
+    case 'uclr': S.usel = {}; render(); return;
+    case 'uselall': { S.usel = S.usel || {}; const l = (window.__ul || []).slice(0, S.ulimit); const all = l.length && l.every(id => S.usel[id]); l.forEach(id => { if (all) delete S.usel[id]; else S.usel[id] = 1; }); render(); return; }
+    case 'ubulkblk': { const ids = Object.keys(S.usel || {}); if (!ids.length) return; const bl = v === '1'; try { await batchDo(ids, (bt, id) => bt.update(doc(db, 'users', id), {blocked: bl})); toast(bn(ids.length) + ' জন ' + (bl ? 'ব্লক' : 'আনব্লক') + ' হয়েছে'); log(bn(ids.length) + ' জন ইউজার ' + (bl ? 'ব্লক' : 'আনব্লক') + ' করা হয়েছে'); S.usel = {}; } catch (e) { toast(errMsg(e)); } render(); return; }
+    case 'ubulkdel': { if (!ask('ubd')) return; const ids = Object.keys(S.usel || {}); if (!ids.length) return; try { await batchDo(ids, (bt, id) => { bt.delete(doc(db, 'users', id)); bt.delete(doc(db, 'leaderboardStats', id)); }); toast(bn(ids.length) + ' জন ইউজার মুছে গেছে'); log(bn(ids.length) + ' জন ইউজার মুছে ফেলা হয়েছে'); S.usel = {}; } catch (e) { toast(errMsg(e)); } render(); return; }
     case 'umore': S.ulimit += 50; render(); return;
     case 'rprev': S.rprev = S.rprev === v ? null : v; render(); return;
     case 'ropen': await run(updateDoc(doc(db, 'reports', v), {status:'খোলা'}), 'আবার খোলা হয়েছে'); return;
