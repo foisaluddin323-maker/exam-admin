@@ -57,6 +57,9 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:15px;min-width:0}
 .stat .n{font-family:var(--f-display);font-size:1.7em;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2}
 .stat .l{color:var(--muted);font-size:.9em}
+.stat.link{cursor:pointer}.stat.link:active{transform:scale(.98)}.stat.link .d{color:var(--accent)}
+.backbtn{display:none;align-items:center;gap:6px;border:0;background:var(--accent-soft);color:var(--accent);font:inherit;font-weight:700;border-radius:12px;padding:8px 12px;cursor:pointer}
+.backbtn.show{display:inline-flex}
 .stat .d{font-size:.8em;color:var(--good)}
 .sec{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 12px;flex-wrap:wrap}
 .sub{color:var(--muted);font-size:.92em;margin:2px 0 0}
@@ -216,7 +219,7 @@ body.mopen{padding-bottom:230px}
 
 <div id="appView" hidden>
   <header class="top">
-    <div class="brand"><span class="logo" id="logo"></span>Exam Master</div>
+    <div style="display:flex;gap:8px;align-items:center"><button class="backbtn" id="backbtn" data-a="back" aria-label="পিছনে যান">← পিছনে</button><div class="brand"><span class="logo" id="logo"></span>Exam Master</div></div>
     <div style="display:flex;gap:8px"><button class="iconbtn" id="lookbtn" aria-label="চেহারা ও লেখার সাইজ"></button><button class="iconbtn" id="outbtn" aria-label="লগআউট"></button></div>
   </header>
   <main class="wrap" id="main"></main>
@@ -253,7 +256,8 @@ const firebaseConfig = {
   appId: "1:208961515835:web:863431a7294f723088871e",
   measurementId: "G-0BRDQ5TFFN"
 };
-const ADMIN_UID = "UjD10pnqancV2lTu5yyHAAqq50t2";
+const ADMIN_UIDS = ["5l8DHPx8UVVAHQ522OCvvcOILdJ2", "UjD10pnqancV2lTu5yyHAAqq50t2"];
+const ADMIN_UID = ADMIN_UIDS[0];
 /* ============================= */
 
 const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
@@ -281,11 +285,11 @@ const DEFAULT_STRUCT = {
 const DEFAULT_MISSIONS = [{t:'দৈনিক ১০টি MCQ সমাধান',xp:50,on:true},{t:'একটি পূর্ণাঙ্গ মডেল টেস্ট',xp:100,on:true},{t:'১টি সৃজনশীল (CQ) অনুশীলন',xp:60,on:true},{t:'ভুল উত্তর রিভিশন টেস্ট',xp:40,on:true}];
 const DEFAULT_APP = {maint:false,force:false,reg:true,board:true,secureScreen:true,ver:'',minVer:'',support:'',phone:'',whatsapp:'',facebook:'',maintMsg:'',storeUrl:'',tgUrl:'',waChannelUrl:'',community:'',feat:{}};
 const SEC_ITEMS = ['Firestore রুল: শুধু অ্যাডমিন লিখতে পারবে','Firebase Auth-এ শুধু Email/Password চালু','রুলে অ্যাডমিন UID বসানো','App Check চালু করা','নিয়মিত ব্যাকআপ এক্সপোর্ট'];
-const BOARDS = ['সকল বোর্ড','ঢাকা','চট্টগ্রাম','রাজশাহী','কুমিল্লা','যশোর','বরিশাল','সিলেট','দিনাজপুর','ময়মনসিংহ','মাদ্রাসা','কারিগরি'];
-const ABBR = {'ঢাকা':'ঢা. বো.','রাজশাহী':'রা. বো.','কুমিল্লা':'কু. বো.','যশোর':'য. বো.','চট্টগ্রাম':'চ. বো.','বরিশাল':'ব. বো.','সিলেট':'সি. বো.','দিনাজপুর':'দি. বো.','ময়মনসিংহ':'ম. বো.','মাদ্রাসা':'মা. বো.','কারিগরি':'কা. বো.','সকল বোর্ড':'সকল বো.'};
+const BOARDS = ['সম্মিলিত বোর্ড','ঢাকা','চট্টগ্রাম','রাজশাহী','কুমিল্লা','যশোর','বরিশাল','সিলেট','দিনাজপুর','ময়মনসিংহ','মাদ্রাসা','কারিগরি'];
+const ABBR = {'ঢাকা':'ঢা. বো.','রাজশাহী':'রা. বো.','কুমিল্লা':'কু. বো.','যশোর':'য. বো.','চট্টগ্রাম':'চ. বো.','বরিশাল':'ব. বো.','সিলেট':'সি. বো.','দিনাজপুর':'দি. বো.','ময়মনসিংহ':'ম. বো.','মাদ্রাসা':'মা. বো.','কারিগরি':'কা. বো.','সম্মিলিত বোর্ড':'সম্মি. বো.'};
 const UNI_ABBR = {'ঢাকা বিশ্ববিদ্যালয়':'ঢা. বি.','রাজশাহী বিশ্ববিদ্যালয়':'রা. বি.','চট্টগ্রাম বিশ্ববিদ্যালয়':'চ. বি.','জাহাঙ্গীরনগর বিশ্ববিদ্যালয়':'জা. বি.','জগন্নাথ বিশ্ববিদ্যালয়':'জগ. বি.','খুলনা বিশ্ববিদ্যালয়':'খু. বি.','ইসলামী বিশ্ববিদ্যালয়':'ই. বি.','শাহজালাল বিজ্ঞান ও প্রযুক্তি বিশ্ববিদ্যালয়':'শা. বি. প্র. বি.','কুমিল্লা বিশ্ববিদ্যালয়':'কু. বি.','বেগম রোকেয়া বিশ্ববিদ্যালয়':'বে. রো. বি.','বরিশাল বিশ্ববিদ্যালয়':'ব. বি.','জাতীয় বিশ্ববিদ্যালয়':'জাতীয় বি.','বাংলাদেশ ইউনিভার্সিটি অব প্রফেশনালস':'BUP','বাংলাদেশ প্রকৌশল বিশ্ববিদ্যালয়':'BUET','চট্টগ্রাম প্রকৌশল ও প্রযুক্তি বিশ্ববিদ্যালয়':'CUET','রাজশাহী প্রকৌশল ও প্রযুক্তি বিশ্ববিদ্যালয়':'RUET','খুলনা প্রকৌশল ও প্রযুক্তি বিশ্ববিদ্যালয়':'KUET','ঢাকা প্রকৌশল ও প্রযুক্তি বিশ্ববিদ্যালয়':'DUET','বাংলাদেশ টেক্সটাইল বিশ্ববিদ্যালয়':'BUTEX','বাংলাদেশ উন্মুক্ত বিশ্ববিদ্যালয়':'উ. বি.','মেরিন একাডেমি':'MA','সরকারি মেডিকেল কলেজ':'মেডিকেল','ডেন্টাল':'ডেন্টাল','কৃষি গুচ্ছ':'কৃষি গুচ্ছ','GST গুচ্ছ':'GST','CKRUET':'CKRUET','AFMC':'AFMC'};
 const INST = Object.keys(UNI_ABBR);
-const UNI_LEG = {'DU':'ঢাকা বিশ্ববিদ্যালয়','BUET':'বাংলাদেশ প্রকৌশল বিশ্ববিদ্যালয়','মেডিকেল':'সরকারি মেডিকেল কলেজ','JU':'জাহাঙ্গীরনগর বিশ্ববিদ্যালয়','RU':'রাজশাহী বিশ্ববিদ্যালয়','CU':'চট্টগ্রাম বিশ্ববিদ্যালয়','GST':'GST গুচ্ছ','কৃষি':'কৃষি গুচ্ছ'};
+const UNI_LEG = {'সকল বোর্ড':'সম্মিলিত বোর্ড','DU':'ঢাকা বিশ্ববিদ্যালয়','BUET':'বাংলাদেশ প্রকৌশল বিশ্ববিদ্যালয়','মেডিকেল':'সরকারি মেডিকেল কলেজ','JU':'জাহাঙ্গীরনগর বিশ্ববিদ্যালয়','RU':'রাজশাহী বিশ্ববিদ্যালয়','CU':'চট্টগ্রাম বিশ্ববিদ্যালয়','GST':'GST গুচ্ছ','কৃষি':'কৃষি গুচ্ছ'};
 const uni = x => UNI_LEG[String(x || '').trim()] || String(x || '').trim();
 const isV = q => q.bank === 'বিগত বিশ্ববিদ্যালয়ের প্রশ্ন' || q.bank === 'বিশ্ববিদ্যালয়ের প্র্যাকটিস প্রশ্ন' || q.bank === 'মেগা';
 const BANKS = ['HSC Board Question','HSC Non-Board Question','বিগত বিশ্ববিদ্যালয়ের প্রশ্ন','বিশ্ববিদ্যালয়ের প্র্যাকটিস প্রশ্ন','মেগা'];
@@ -297,18 +301,18 @@ const EXAMPLE_JSON = '[\n  {"question":"SI পদ্ধতিতে বলের
 const RULES_SNIPPET = `// আগের রুল মুছবেন না। শুধু নিচের অংশটুকু "match /databases/{database}/documents { ... }" এর ভেতরে যোগ করুন।
 match /reports/{id} {
   allow create: if request.auth != null;
-  allow read, update, delete: if request.auth != null && request.auth.uid == "${ADMIN_UID}";
+  allow read, update, delete: if request.auth != null && request.auth.uid in ${JSON.stringify(ADMIN_UIDS)};
 }
 match /notices/{id} {
   allow read: if request.auth != null;
-  allow write: if request.auth != null && request.auth.uid == "${ADMIN_UID}";
+  allow write: if request.auth != null && request.auth.uid in ${JSON.stringify(ADMIN_UIDS)};
 }
 match /config/{id} {
   allow read: if request.auth != null;
-  allow write: if request.auth != null && request.auth.uid == "${ADMIN_UID}";
+  allow write: if request.auth != null && request.auth.uid in ${JSON.stringify(ADMIN_UIDS)};
 }
 match /audit/{id} {
-  allow read, write: if request.auth != null && request.auth.uid == "${ADMIN_UID}";
+  allow read, write: if request.auth != null && request.auth.uid in ${JSON.stringify(ADMIN_UIDS)};
 }`;
 
 /* ---------- state ---------- */
@@ -404,7 +408,7 @@ function inGroup(e, q){ if (e.type === 'Mega') return q.bank === 'বিগত �
 function qcount(e){ return Array.isArray(e.items) ? `প্রশ্ন ${bn(e.items.length)}/${bn(e.count)} যোগ হয়েছে` : `${bn(e.count)}টি প্রশ্ন`; }
 
 /* ---------- নতুন সাহায্যকারী: ছবি, ডুপ্লিকেট, মান যাচাই, ডাউনলোড ---------- */
-const FEATS = [['ai','AI টিউটর ও ব্যাখ্যা'],['cq','সৃজনশীল (CQ)'],['practice','প্র্যাকটিস'],['mega','Mega পরীক্ষা'],['live','লাইভ ও সাপ্তাহিক পরীক্ষা'],['smart','স্মার্ট প্র্যাকটিস'],['notif','নোটিফিকেশন']];
+const FEATS = [['ai','AI টিউটর ও ব্যাখ্যা'],['cq','সৃজনশীল (CQ)'],['practice','প্র্যাকটিস'],['mega','Mega পরীক্ষা'],['live','লাইভ ও সাপ্তাহিক পরীক্ষা'],['smart','অধ্যায়ভিত্তিক প্র্যাকটিস'],['academy','Academy পরীক্ষা'],['master','Master পরীক্ষা'],['qbank','প্রশ্নব্যাংক'],['notif','নোটিফিকেশন']];
 const bd = s => String(s ?? '').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d));
 const nk = s => String(s ?? '').normalize('NFC').replace(/[‌‍]/g, '').replace(/\s+/g, ' ').replace(/[?？।.,;:!"'“”‘’()\[\]{}\-–—]/g, '').trim().toLowerCase();
 function fixImg(u){ u = String(u || '').trim(); if (!u) return ''; const m = u.match(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/(.+)$/i); return m ? 'https://raw.githubusercontent.com/' + m[1] + '/' + m[2] + '/' + m[3].replace(/\?.*$/, '') : u; }
@@ -490,7 +494,7 @@ async function login(){
 }
 onAuthStateChanged(auth, u => {
   unsubs.forEach(f => f()); unsubs = []; $('loading').hidden = true;
-  if (u && u.uid === ADMIN_UID) {
+  if (u && ADMIN_UIDS.indexOf(u.uid) > -1) {
     ME = u; $('loginView').hidden = true; $('appView').hidden = false; listen(); applyLook(); render();
   } else {
     if (u) { signOut(auth); $('loginErr').textContent = 'এই অ্যাকাউন্টের অ্যাডমিন অনুমতি নেই।'; }
@@ -560,14 +564,14 @@ const SETG = [['কনটেন্ট',['struct','mission','notice']],['অ্�
 const USEG = [['users','ইউজার'],['res','ফলাফল'],['rank','মেধা তালিকা'],['report','ভুল রিপোর্ট']];
 
 /* ---------- পেজ ---------- */
-const stat = (l, n, d) => `<div class="card stat"><div class="l">${l}</div><div class="n">${n}</div><div class="d">${d}</div></div>`;
+const stat = (l, n, d, a, v) => `<div class="card stat${a ? ' link' : ''}"${a ? ` data-a="${a}" data-v="${esc(v || '')}" role="button" tabindex="0"` : ''}><div class="l">${l}</div><div class="n">${n}</div><div class="d">${d}${a ? ' ›' : ''}</div></div>`;
 
 
 function qForm(){
-  const q = S.eq ? Q.filter(x => x.id === S.eq)[0] : null, v = (k, d) => q && q[k] !== undefined ? q[k] : d, subs = subjects();
-  return `<form class="card" id="fq"><h2>${q ? 'প্রশ্ন এডিট করুন' : 'নতুন প্রশ্ন'}</h2>
+  const q = S.eq ? Q.filter(x => x.id === S.eq)[0] : null, cx = (!q && S.qctx) || null, v = (k, d) => q && q[k] !== undefined ? q[k] : (cx && cx[k] !== undefined ? cx[k] : d), subs = subjects();
+  return `<form class="card" id="fq"><h2>${q ? 'প্রশ্ন এডিট করুন' : 'নতুন প্রশ্ন'}</h2>${cx ? '<div class="msg" style="margin-bottom:8px">আগের প্রশ্নের ব্যাংক, বিষয়, বোর্ড, সাল ও অধ্যায় রাখা হয়েছে। শুধু নতুন প্রশ্ন লিখুন।</div>' : ''}
   <div class="two"><div><label for="fbk">কোথায় যাবে</label><select id="fbk">${bopts(BANKS, normBank(v('bank','HSC Board Question')))}</select></div><div><label for="fst">অবস্থা</label><select id="fst">${opts(QSTATUS, v('status','প্রকাশিত'))}</select></div></div>
-  <div class="two"><div><label for="fs">বিষয়</label><select id="fs">${opts(subs, v('subject', subs[0]))}</select></div><div><label for="fb">বোর্ড / প্রতিষ্ঠান</label><select id="fb">${opts(BOARDS.concat(INST), uni(v('board','সকল বোর্ড')))}</select></div></div>
+  <div class="two"><div><label for="fs">বিষয়</label><select id="fs">${opts(subs, v('subject', subs[0]))}</select></div><div><label for="fb">বোর্ড / প্রতিষ্ঠান</label><select id="fb">${opts(BOARDS.concat(INST), uni(v('board','সম্মিলিত বোর্ড')))}</select></div></div>
   <div class="two"><div><label for="fy">সাল</label><input id="fy" type="number" value="${esc(v('year', 2026))}"></div><div><label for="fd">কঠিনতা</label><select id="fd">${opts(['সহজ','মাঝারি','কঠিন'], v('difficulty','সহজ'))}</select></div></div>
   <label for="fsrc">আরও সোর্স (ঐচ্ছিক, একই প্রশ্ন আরও যেখানে এসেছে। প্রতি লাইনে একটি, যেমন: যশোর 2024 বা ঢা. বি. 2023-24)</label><textarea id="fsrc" style="min-height:52px" placeholder="যশোর 2024&#10;রাজশাহী 2025">${esc((Array.isArray(v('sources',[])) ? v('sources',[]) : []).map(x => String(x).replace('|', ' ')).join('\n'))}</textarea>
   <label for="fc">অধ্যায়</label><input id="fc" placeholder="যেমন ৩য় অধ্যায়" value="${esc(v('chapter',''))}">
@@ -581,7 +585,7 @@ function qForm(){
   <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">অপশনের ছবির লিংক (ঐচ্ছিক)</summary>${[0,1,2,3].map(i => `<label for="oi${i}">${L[i]}) অপশনের ছবি</label><input id="oi${i}" placeholder="https://..." value="${esc((v('optionImageUrls',[]) || [])[i] || '')}">${UPBTN('oi' + i)}`).join('')}</details>
   <label for="fe">ব্যাখ্যা</label><textarea id="fe" style="min-height:64px">${esc(v('explanation',''))}</textarea>
   <label for="fi">প্রশ্নের ছবির লিংক (ঐচ্ছিক)</label><input id="fi" value="${esc(v('imageUrl',''))}">${UPBTN('fi')}
-  <div class="btns" style="margin-top:14px"><button class="btn" type="submit">${q ? 'পরিবর্তন সেভ করুন' : 'সেভ করুন'}</button>${q ? '<button class="btn ghost" type="button" data-a="qcancel">বাতিল</button>' : ''}</div><div class="msg" id="fmsg">সঠিক উত্তর না বেছে সেভ করা যাবে না। উত্তর কখনো আন্দাজ করা হবে না।</div></form>`;
+  <div class="btns" style="margin-top:14px"><button class="btn" type="submit">${q ? 'পরিবর্তন সেভ করুন' : 'সেভ করুন'}</button>${q ? '' : '<button class="btn ghost" type="submit" data-next="1">সেভ করে পরের প্রশ্ন</button>'}${q ? '<button class="btn ghost" type="button" data-a="qcancel">বাতিল</button>' : ''}</div><div class="msg" id="fmsg">সঠিক উত্তর না বেছে সেভ করা যাবে না। উত্তর কখনো আন্দাজ করা হবে না।</div></form>`;
 }
 function chMatch(qc, c){
   if (c === 'সব অধ্যায়') return true; qc = (qc || '').trim(); if (!qc) return false;
@@ -600,7 +604,7 @@ function eForm(e){
   <div class="two"><div><label for="ew">শুরুর সময়</label><input id="ew" type="datetime-local" value="${esc(v('startAt',''))}"></div><div><label for="ew2">শেষের সময় (Live/Weekly)</label><input id="ew2" type="datetime-local" value="${esc(v('endAt',''))}"></div></div>
   <div class="msg">শুরু ও শেষের সময়ের মধ্যে যখন খুশি ছাত্র ঢুকে পরীক্ষা দিতে পারবে, ঢোকার পর "সময় (মিনিট)" পাবে। শেষের সময় ফাঁকা রাখলে শুরু + মিনিটই শেষ ধরা হবে। যেমন শুরু সকাল ৮টা, শেষ রাত ৮টা, সময় ৬০ মিনিট।</div>
   <div class="row" style="margin-top:6px"><div><div class="t">পরীক্ষার পর উত্তর দেখানো</div><div class="s">শেষ হলে ব্যাখ্যাসহ উত্তর দেখা যাবে</div></div><label class="sw" aria-label="উত্তর দেখানো"><input type="checkbox" id="eshow"${e && e.showAnswer === false ? '' : ' checked'}><i></i></label></div>
-  <div class="msg">Master (HSC মডেল টেস্ট) পরীক্ষার প্রশ্ন আসবে বোর্ড ও নন-বোর্ড ব্যাংক থেকে, Mega পরীক্ষার প্রশ্ন আসবে ভার্সিটি পূর্ববর্তী ও ভার্সিটি প্র্যাকটিস ব্যাংক থেকে (অটো বা হাতে বাছা)। Live পরীক্ষায় নিজের প্রশ্ন লিখে বা যেকোনো ব্যাংক থেকে বেছে যোগ করবেন। শুরুতে পরীক্ষা খসড়া থাকবে।</div>
+  <div class="msg">Master-এর বিষয়ভিত্তিক মডেল টেস্ট অ্যাপে নিজে থেকেই আসে (প্রকাশিত বোর্ড ও নন-বোর্ড প্রশ্ন থেকে), এখানে শুধু নির্দিষ্ট দিনের বিশেষ Master পরীক্ষা বানাবেন; তার প্রশ্ন আসবে বোর্ড ও নন-বোর্ড ব্যাংক থেকে, Mega পরীক্ষার প্রশ্ন আসবে ভার্সিটি পূর্ববর্তী ও ভার্সিটি প্র্যাকটিস ব্যাংক থেকে (অটো বা হাতে বাছা)। Live পরীক্ষায় নিজের প্রশ্ন লিখে বা যেকোনো ব্যাংক থেকে বেছে যোগ করবেন। শুরুতে পরীক্ষা খসড়া থাকবে।</div>
   <div class="btns" style="margin-top:12px"><button class="btn" type="submit">${e ? 'পরিবর্তন সেভ করুন' : 'তৈরি করে প্রশ্ন যোগ করুন'}</button>${e ? '<button class="btn ghost" type="button" data-a="ecancel">বাতিল</button>' : ''}</div></form>`;
 }
 function vItems(){
@@ -979,16 +983,16 @@ function vHome(){
   const sub = BANKS.map(b => { const l = Q.filter(q => q.bank === b); return [b, l.length, l.filter(q => q.status === 'প্রকাশিত').length, l.filter(q => q.status === 'খসড়া').length]; });
   const sw2 = (on, y, n) => `<span class="pill ${on ? 'bad' : 'good'}">${on ? y : n}</span>`;
   return `<div class="sec"><div><h1>হোম</h1><p class="sub">অ্যাপের অবস্থা এক নজরে</p></div></div>
-  <div class="grid stats">${stat('মোট ইউজার', bn(U.length), 'এই সপ্তাহে নতুন ' + bn(newU))}${stat('প্রশ্ন', bn(Q.length), 'প্রকাশিত ' + bn(pub) + ' · খসড়া ' + bn(dr))}${stat('চালু পরীক্ষা', bn(live), bn(E.length) + 'টির মধ্যে')}${stat('ভুল রিপোর্ট', bn(openR), 'খোলা')}</div>
+  <div class="grid stats">${stat('মোট ইউজার', bn(U.length), 'এই সপ্তাহে নতুন ' + bn(newU), 'ugo', 'সব')}${stat('এখন সক্রিয়', bn(U.filter(u => tsSec(u.lastActiveAt) > now - 600).length), 'গত ১০ মিনিটে', 'ugo', 'এখন সক্রিয়')}${stat('আজ সক্রিয়', bn(U.filter(u => tsSec(u.lastActiveAt) > now - 86400).length), 'গত ২৪ ঘণ্টায়', 'ugo', 'আজ সক্রিয়')}${stat('অতিথি', bn(U.filter(u => u.isGuest).length), 'গেস্ট ব্যবহারকারী', 'ugo', 'অতিথি')}${stat('প্রশ্ন', bn(Q.length), 'প্রকাশিত ' + bn(pub) + ' · খসড়া ' + bn(dr), 'go', 'q')}${stat('চালু পরীক্ষা', bn(live), bn(E.length) + 'টির মধ্যে', 'go', 'exam')}${stat('ভুল রিপোর্ট', bn(openR), 'খোলা', 'go', 'report')}${stat('ব্লক করা', bn(U.filter(u => u.blocked).length), 'ইউজার', 'ugo', 'ব্লক')}</div>
   <div class="homebtns"><button class="btn" data-a="newq">＋ নতুন প্রশ্ন যোগ করুন</button><button class="btn ghost" data-a="newe">＋ নতুন পরীক্ষা বানান</button><button class="btn ghost" data-a="bulkq">⇪ Excel/CSV থেকে প্রশ্ন ইমপোর্ট</button></div>
   <div class="card" style="margin-top:12px"><h2>করণীয়</h2>${todo || '<div class="empty">এখন কোনো করণীয় নেই</div>'}</div>
   <div style="margin-top:12px"><div class="card"><h2>ব্যাংক অনুযায়ী প্রশ্ন</h2>${sub.map(b => `<div class="row"><div class="t">${esc(bl(b[0]))}</div><div class="s" style="text-align:right">মোট ${bn(b[1])} · প্রকাশিত ${bn(b[2])} · খসড়া ${bn(b[3])}</div></div>`).join('')}</div></div>`;
 }
 
 const AV_AREAS = [
-  ['প্র্যাকটিস', [['hsc','HSC বোর্ড','অনুশীলনী',['B']], ['var','ভার্সিটি','বিগত প্রশ্ন',['V']], ['smart','স্মার্ট প্র্যাকটিস','বোর্ড + নন-বোর্ড',['B','N']]]],
-  ['প্রশ্নব্যাংক', [['qbh','HSC','বোর্ডের প্রশ্ন',['B']], ['qba','ভর্তি','বিগত ভার্সিটি প্রশ্ন',['V']]]],
-  ['পরীক্ষার প্রশ্ন-পুল', [['acad','Academy (অটো)','বোর্ড + নন-বোর্ড, শিক্ষার্থী নিজে বানায়',['B','N']]]]
+  ['প্র্যাকটিস', [['smart','অধ্যায়ভিত্তিক','বোর্ড + নন-বোর্ড, অধ্যায় অনুযায়ী',['B','N']], ['hsc','বোর্ড প্র্যাকটিস','বোর্ড প্রশ্ন, সব সাল একসাথে',['B']], ['var','ভার্সিটি প্র্যাকটিস','বিগত ভার্সিটি প্রশ্ন, সব সেশন একসাথে',['V']]]],
+  ['প্রশ্নব্যাংক', [['qbh','HSC','বোর্ড + সাল + বিষয়',['B']], ['qba','ভর্তি','বিগত ভার্সিটি প্রশ্ন',['V']]]],
+  ['পরীক্ষার প্রশ্ন-পুল', [['acad','Academy (শিক্ষার্থী নিজে বানায়)','বোর্ড + নন-বোর্ড',['B','N']], ['mast','Master মডেল টেস্ট','বিষয়ভিত্তিক, বোর্ড + নন-বোর্ড',['B','N']], ['mega','Mega পরীক্ষা','ভার্সিটি পূর্ববর্তী + ভার্সিটি প্র্যাকটিস',['V','P']]]]
 ];
 const AV_BK = {B:'HSC Board Question', N:'HSC Non-Board Question', V:'বিগত বিশ্ববিদ্যালয়ের প্রশ্ন', P:'বিশ্ববিদ্যালয়ের প্র্যাকটিস প্রশ্ন'};
 function avFind(id){ for (const g of AV_AREAS) for (const a of g[1]) if (a[0] === id) return a; return null; }
@@ -998,9 +1002,9 @@ function avWhere(q){
   if (q.status !== 'প্রকাশিত') return ['<span class="pill bad">অ্যাপে আসছে না, ' + esc(q.status || 'খসড়া') + '</span>'];
   if (!q.subject || !q.chapter) return ['<span class="pill bad">অধ্যায় নেই, কোথাও আসবে না</span>'];
   const b = normBank(q.bank), w = [];
-  if (b === AV_BK.B) w.push('প্র্যাকটিস HSC','স্মার্ট','প্রশ্নব্যাংক HSC','Academy','Master পুল');
-  else if (b === AV_BK.N) w.push('স্মার্ট','Academy','Master পুল');
-  else if (b === AV_BK.V) w.push('প্র্যাকটিস ভার্সিটি','প্রশ্নব্যাংক ভর্তি','Mega পুল');
+  if (b === AV_BK.B) w.push('অধ্যায়ভিত্তিক','বোর্ড প্র্যাকটিস','প্রশ্নব্যাংক HSC','Academy','Master মডেল টেস্ট');
+  else if (b === AV_BK.N) w.push('অধ্যায়ভিত্তিক','Academy','Master মডেল টেস্ট');
+  else if (b === AV_BK.V) w.push('ভার্সিটি প্র্যাকটিস','প্রশ্নব্যাংক ভর্তি','Mega পুল');
   else if (b === AV_BK.P) w.push('Mega পুল');
   return w.map(x => `<span class="pill good">${x}</span>`);
 }
@@ -1236,9 +1240,10 @@ function render(){
   navs();
   const denied = Object.keys(perm);
   const banner = denied.length ? `<div class="demo" style="background:var(--bad-soft);color:var(--bad)">কিছু অংশ (${denied.map(esc).join(', ')}) পড়া যাচ্ছে না। Firestore রুল ঠিক করুন: সেটিংস → অ্যাডমিন ও সিকিউরিটি।</div>` : '';
+  const bb = $('backbtn'); if (bb) bb.classList.toggle('show', S.tab !== 'home');
   $('main').innerHTML = banner + V[S.tab]();
   mathPass();
-  try { history.replaceState(null, '', '#' + S.tab); } catch(x) {}
+  try { history.replaceState({tab:S.tab, useg:S.useg}, '', '#' + S.tab); } catch(x) {}
 }
 let _mp = 0;
 function mathPass(){
@@ -1258,8 +1263,20 @@ function go(t){
   if (t === 'more') t = 'set';
   if (t === 'res' || t === 'rank' || t === 'report') { S.useg = t; t = 'user'; }
   else if (t === 'user') S.useg = 'users';
+  if (S.tab !== t) { try { history.pushState({tab:t, useg:S.useg}, '', '#' + t); } catch(x) {} }
   S.tab = t; S.cf = null; render(); window.scrollTo(0, 0);
 }
+function goBack(){
+  if (history.length > 1 && history.state && history.state.tab) { history.back(); return; }
+  S.tab = 'home'; S.cf = null; render(); window.scrollTo(0, 0);
+}
+window.addEventListener('popstate', ev => {
+  if (!ME) return;
+  const st = ev.state; let t = (st && st.tab) || (location.hash || '').replace('#', '') || 'home';
+  if (!V[t]) t = 'home';
+  if (st && st.useg) S.useg = st.useg;
+  S.tab = t; S.cf = null; render(); window.scrollTo(0, 0);
+});
 
 /* ---------- কাজ (ক্লিক) ---------- */
 const byId = (arr, id) => arr.filter(x => x.id === id)[0];
@@ -1271,11 +1288,13 @@ document.addEventListener('click', async ev => {
   switch (a) {
     case 'login': return login();
     case 'go': return go(v);
+    case 'ugo': S.ufil = v; S.ulimit = 50; S.uq = ''; S.us = null; return go('user');
+    case 'back': return goBack();
     case 'seg':
       if (b.dataset.n === 'fsz') { S.look.size = v; applyLook(); render(); return; }
       S[b.dataset.n] = v; if (b.dataset.n === 'qseg' && v === 'list') { S.qsess = S.qunit = 'সব'; S.fback = false; } if (b.dataset.n === 'qseg' && v !== 'form') S.eq = null; if (b.dataset.n === 'eseg' && v !== 'form') S.eedit = null; if (b.dataset.n === 'qseg' || b.dataset.n === 'iseg') S.imp = S.ximp = null; render(); return;
     case 'theme': S.look.theme = v; applyLook(); render(); return;
-    case 'newq': S.eq = null; S.qseg = 'form'; return go('q');
+    case 'newq': S.eq = null; S.qctx = null; S.qseg = 'form'; return go('q');
     case 'newe': S.eseg = 'form'; S.eedit = null; return go('exam');
     case 'bulkq': S.qseg = 'bulk'; return go('q');
     case 'qfilter': S.qst = v; S.qflag = 'সব'; S.qseg = 'list'; return go('q');
@@ -1471,6 +1490,7 @@ document.addEventListener('submit', async ev => {
   if (f.id === 'fq') {
     const a = f.querySelector('input[name=ans]:checked'), o = [0,1,2,3].map(i => $('o' + i).value.trim());
     if (!$('fq1').value.trim()) { $('fmsg').textContent = 'প্রশ্ন লিখুন।'; return; }
+    if ([2020,2021,2022].includes(+$('fy').value) && !/বিশ্ববিদ্যালয়|প্র্যাকটিস/.test($('fbk').value)) { $('fmsg').textContent = '২০২০, ২০২১, ২০২২ সালে HSC পরীক্ষা হয়নি। অন্য সাল দিন।'; return; }
     if (o.some(x => !x)) { $('fmsg').textContent = 'চারটি অপশনই লিখুন।'; return; }
     if (!a) { $('fmsg').textContent = 'সঠিক উত্তর বেছে নিন। উত্তর ছাড়া প্রশ্ন সেভ হয় না।'; return; }
     const d = {bank:$('fbk').value, status:$('fst').value, type:'MCQ', subject:$('fs').value, board:$('fb').value, year:String($('fy').value), difficulty:$('fd').value, chapter:$('fc').value.trim(), session:$('fss').value.trim(), unit:$('fun').value.trim(),
@@ -1481,7 +1501,9 @@ document.addEventListener('submit', async ev => {
     d.sources = parseSrcLines($('fsrc').value, isV(d)).filter(x => x !== primaryOf(d, d.bank));
     if (d.bank === 'বিগত বিশ্ববিদ্যালয়ের প্রশ্ন' || d.bank === 'মেগা') d.university = d.board;
     const ok = S.eq ? await run(updateDoc(doc(db, 'questions', S.eq), d), 'পরিবর্তন সেভ হয়েছে') : await run(addDoc(collection(db, 'questions'), {...d, createdAt:serverTimestamp()}), 'প্রশ্ন সেভ হয়েছে');
-    if (ok) { log(S.eq ? 'একটি প্রশ্ন এডিট করা হয়েছে' : 'নতুন প্রশ্ন যোগ হয়েছে (' + d.bank + ')'); S.eq = null; S.qseg = 'list'; render(); }
+    if (ok) { const wasNew = !S.eq, nxt = wasNew && ev.submitter && ev.submitter.dataset && ev.submitter.dataset.next; log(S.eq ? 'একটি প্রশ্ন এডিট করা হয়েছে' : 'নতুন প্রশ্ন যোগ হয়েছে (' + d.bank + ')'); S.eq = null;
+      if (nxt) { S.qctx = {bank:d.bank, status:d.status, subject:d.subject, board:d.board, year:d.year, difficulty:d.difficulty, chapter:d.chapter, session:d.session, unit:d.unit, sources:d.sources}; S.qseg = 'form'; render(); window.scrollTo(0, 0); }
+      else { S.qctx = null; S.qseg = 'list'; render(); } }
     return;
   }
   if (f.id === 'fe2') {
