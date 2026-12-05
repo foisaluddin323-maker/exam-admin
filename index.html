@@ -668,7 +668,7 @@ function qForm(){
   <div class="adv-box${q && (q.session || q.unit) ? ' open' : ''}" id="advbox"><div class="two"><div><label for="fss">সেশন</label><input id="fss" placeholder="যেমন ২০২২-২৩" value="${esc(v('session',''))}"></div><div><label for="fun">ইউনিট</label><input id="fun" placeholder="যেমন ক ইউনিট" value="${esc(v('unit',''))}"></div></div></div>
   <label for="fstim">উদ্দীপক (ঐচ্ছিক)</label><textarea id="fstim" style="min-height:64px" placeholder="উদ্দীপক থাকলে এখানে লিখুন">${esc(v('stimulus',''))}</textarea>
   <label for="fsi">উদ্দীপকের ছবির লিংক (ঐচ্ছিক)</label><input id="fsi" placeholder="https://..." value="${esc(v('stimulusImageUrl',''))}">${UPBTN('fsi')}
-  <div class="s" style="margin-top:8px">কোড লিখতে তিন ব্যাক-কোট দিয়ে ঘিরুন (\`\`\`)। সারণি লিখতে প্রতি লাইনে | A | B | X | ফরম্যাট দিন, প্রথম লাইন হেডার। উদ্দীপক, প্রশ্ন, অপশন ও ব্যাখ্যা সবখানে চলে।</div><label for="fq1">প্রশ্ন</label><textarea id="fq1" required>${esc(v('question',''))}</textarea>
+  <div class="s" style="margin-top:8px">কোড লিখতে তিন ব্যাক-কোট দিয়ে ঘিরুন (\`\`\`)। সারণি লিখতে প্রতি লাইনে | A | B | X | ফরম্যাট দিন, প্রথম লাইন হেডার। উদ্দীপক, প্রশ্ন, অপশন ও ব্যাখ্যা সবখানে চলে।</div><label for="fno">প্রশ্ন নম্বর (প্রশ্নপত্রের ক্রম, ফাঁকা রাখলে ক্রম ঠিক থাকবে না)</label><input id="fno" type="number" min="0" value="${esc(String(v('qno', '') || ''))}" placeholder="যেমন ৯"><label for="fq1">প্রশ্ন</label><textarea id="fq1" required>${esc(v('question',''))}</textarea>
   <label for="fst2">বহুপদী বিবৃতি (ঐচ্ছিক, প্রতি লাইনে একটি: i, ii, iii)</label><textarea id="fst2" style="min-height:64px" placeholder="প্রতি লাইনে একটি বিবৃতি">${esc(Array.isArray(v('statements',[])) ? v('statements',[]).join('\n') : '')}</textarea>
   <label>অপশন (সঠিকটির পাশে গোল চিহ্নে ট্যাপ করুন)</label>${[0,1,2,3].map(i => `<div class="opt"><input type="radio" name="ans" value="${i}" id="r${i}" aria-label="সঠিক উত্তর ${i + 1}"${q && q.answer === i ? ' checked' : ''}><input type="text" id="o${i}" placeholder="${L[i]}) অপশন" value="${esc(q ? q.options[i] : '')}"></div>`).join('')}
   <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">অপশনের ছবির লিংক (ঐচ্ছিক)</summary>${[0,1,2,3].map(i => `<label for="oi${i}">${L[i]}) অপশনের ছবি</label><input id="oi${i}" placeholder="https://..." value="${esc((v('optionImageUrls',[]) || [])[i] || '')}">${UPBTN('oi' + i)}`).join('')}</details>
@@ -842,7 +842,7 @@ const H = {
   year:['year','সাল','বছর'], sess:['session','সেশন'], unit:['unit','ইউনিট'], diff:['difficulty','level','কঠিনতা'],
   stim:['stimulus','uddipok','উদ্দীপক','passage'], stimg:['stimulusimageurl','stimulusimage','উদ্দীপকেরছবি','উদ্দীপকছবি'],
   stm:['statements','statement','বিবৃতি','বহুপদী','বিবৃতিসমূহ'], img:['imageurl','image','ছবি','প্রশ্নেরছবি','photo'],
-  bank:['bank','ব্যাংক'], status:['status','অবস্থা']
+  bank:['bank','ব্যাংক'], status:['status','অবস্থা'], no:['qno','no','serial','sl','number','ক্রম','নম্বর','প্রশ্ননম্বর']
 };
 function rowGet(idx, names){ for (const n of names) { const v = idx[n]; if (v !== undefined && v !== null && String(v).trim() !== '') return v; } return ''; }
 function splitList(s){ return String(s).split(/\r?\n|\|/).map(x => x.trim()).filter(Boolean); }
@@ -889,7 +889,7 @@ function buildRow(raw, def, mode){
   const q = {subject:subRaw, chapter:String(g(H.ch) || def.chapter || '').trim(), board:String(g(H.board) || def.board || '').replace(/\s*বোর্ড$/, '').trim(), year:bd(String(g(H.year) || def.year || '')).trim(),
     question:qt, options:o, answer:a, explanation:String(g(H.exp) || '').trim(), imageUrl:img(g(H.img), 'প্রশ্নের ছবি'),
     stimulus:String(g(H.stim) || '').trim(), stimulusImageUrl:img(g(H.stimg), 'উদ্দীপকের ছবি'), statements:st, optionImageUrls:oi.some(Boolean) ? oi : [],
-    university:String(g(H.uni) || '').trim(), session:String(g(H.sess) || def.session || '').trim(), unit:String(g(H.unit) || '').trim(), difficulty:DIFF[String(g(H.diff)).trim().toLowerCase()] || 'মাঝারি'};
+    university:String(g(H.uni) || '').trim(), session:String(g(H.sess) || def.session || '').trim(), unit:String(g(H.unit) || '').trim(), difficulty:DIFF[String(g(H.diff)).trim().toLowerCase()] || 'মাঝারি', qno:Math.max(0, parseInt(bd(String(g(H.no) || '0')), 10) || 0)};
   if (BANKS.indexOf(normBank(bankRaw)) > -1) q.bank = normBank(bankRaw);
   if (QSTATUS.indexOf(stRaw) > -1) q.rstatus = stRaw;
   return {ok:q, warns};
@@ -1422,7 +1422,7 @@ document.addEventListener('click', async ev => {
       const p = S.imp; if (!p || !p.ok || (!p.ok.length && !(p.merge && p.merge.length))) return;
       const bk = S.impOpts.bank || 'HSC Board Question', stt = S.impOpts.status || 'খসড়া', bid = 'b' + Date.now().toString(36);
       try {
-        await batchDo(p.ok.map((q, i) => i), (bt, i) => { const x = {...p.ok[i]}; delete x._n; const rs = x.rstatus; delete x.rstatus; x.bank = x.bank || bk; x.status = rs || stt; x.type = 'MCQ'; x.importBatch = bid; x.createdAt = serverTimestamp(); if ((x.bank === 'বিগত বিশ্ববিদ্যালয়ের প্রশ্ন' || x.bank === 'মেগা') && !x.university) x.university = x.board || ''; if (!x.university) delete x.university; bt.set(doc(collection(db, 'questions')), x); });
+        await batchDo(p.ok.map((q, i) => i), (bt, i) => { const x = {...p.ok[i]}; if (!(x.qno > 0)) x.qno = x._n || 0; delete x._n; const rs = x.rstatus; delete x.rstatus; x.bank = x.bank || bk; x.status = rs || stt; x.type = 'MCQ'; x.importBatch = bid; x.createdAt = serverTimestamp(); if ((x.bank === 'বিগত বিশ্ববিদ্যালয়ের প্রশ্ন' || x.bank === 'মেগা') && !x.university) x.university = x.board || ''; if (!x.university) delete x.university; bt.set(doc(collection(db, 'questions')), x); });
         const mg = {}; (p.merge || []).filter(m => m.id).forEach(m => { (mg[m.id] = mg[m.id] || []).push(m.s); });
         const mids = Object.keys(mg);
         if (mids.length) await batchDo(mids, (bt, id) => { const old = byId(Q, id), cur = (Array.isArray(old.sources) ? old.sources : []).slice(); mg[id].forEach(x => { if (cur.indexOf(x) < 0) cur.push(x); }); bt.update(doc(db, 'questions', id), {sources:cur, updatedAt:serverTimestamp()}); });
@@ -1584,7 +1584,7 @@ document.addEventListener('submit', async ev => {
     if (o.some(x => !x)) { $('fmsg').textContent = 'চারটি অপশনই লিখুন।'; return; }
     if (!a) { $('fmsg').textContent = 'সঠিক উত্তর বেছে নিন। উত্তর ছাড়া প্রশ্ন সেভ হয় না।'; return; }
     const d = {bank:$('fbk').value, status:$('fst').value, type:'MCQ', subject:$('fs').value, board:$('fb').value, year:String($('fy').value), difficulty:$('fd').value, chapter:$('fc').value.trim(), session:$('fss').value.trim(), unit:$('fun').value.trim(),
-      question:$('fq1').value.trim(), options:o, answer:+a.value, explanation:$('fe').value.trim(), imageUrl:$('fi').value.trim(),
+      question:$('fq1').value.trim(), qno:Math.max(0, parseInt($('fno').value, 10) || 0), options:o, answer:+a.value, explanation:$('fe').value.trim(), imageUrl:$('fi').value.trim(),
       stimulus:$('fstim').value.trim(), stimulusImageUrl:$('fsi').value.trim(), statements:$('fst2').value.split('\n').map(x => x.trim()).filter(Boolean),
       optionImageUrls:[0,1,2,3].map(i => $('oi' + i).value.trim()), updatedAt:serverTimestamp()};
     if (!d.optionImageUrls.some(Boolean)) d.optionImageUrls = [];
