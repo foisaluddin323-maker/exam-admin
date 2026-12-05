@@ -291,8 +291,9 @@ const UNI_ABBR = {'ঢাকা বিশ্ববিদ্যালয়':'ঢ
 const INST = Object.keys(UNI_ABBR);
 const UNI_LEG = {'সকল বোর্ড':'সম্মিলিত বোর্ড','DU':'ঢাকা বিশ্ববিদ্যালয়','BUET':'বাংলাদেশ প্রকৌশল বিশ্ববিদ্যালয়','মেডিকেল':'সরকারি মেডিকেল কলেজ','JU':'জাহাঙ্গীরনগর বিশ্ববিদ্যালয়','RU':'রাজশাহী বিশ্ববিদ্যালয়','CU':'চট্টগ্রাম বিশ্ববিদ্যালয়','GST':'GST গুচ্ছ','কৃষি':'কৃষি গুচ্ছ'};
 const uni = x => UNI_LEG[String(x || '').trim()] || String(x || '').trim();
-const isV = q => q.bank === 'বিগত বিশ্ববিদ্যালয়ের প্রশ্ন' || q.bank === 'বিশ্ববিদ্যালয়ের প্র্যাকটিস প্রশ্ন' || q.bank === 'মেগা';
-const BANKS = ['HSC Board Question','HSC Non-Board Question','বিগত বিশ্ববিদ্যালয়ের প্রশ্ন','বিশ্ববিদ্যালয়ের প্র্যাকটিস প্রশ্ন','মেগা'];
+const QBH = 'প্রশ্নব্যাংক HSC', QBV = 'প্রশ্নব্যাংক ভার্সিটি';
+const isV = q => q.bank === 'বিগত বিশ্ববিদ্যালয়ের প্রশ্ন' || q.bank === QBV || q.bank === 'বিশ্ববিদ্যালয়ের প্র্যাকটিস প্রশ্ন' || q.bank === 'মেগা';
+const BANKS = ['HSC Board Question','HSC Non-Board Question','বিগত বিশ্ববিদ্যালয়ের প্রশ্ন','বিশ্ববিদ্যালয়ের প্র্যাকটিস প্রশ্ন','মেগা',QBH,QBV];
 const LEG_BANK = {'HSC বোর্ড':'HSC Board Question','স্মার্ট প্র্যাকটিস':'HSC Non-Board Question','বিশ্ববিদ্যালয়':'বিগত বিশ্ববিদ্যালয়ের প্রশ্ন','ভার্সিটি প্র্যাকটিস':'বিশ্ববিদ্যালয়ের প্র্যাকটিস প্রশ্ন'};
 const normBank = b => { b = String(b == null ? '' : b).trim(); return LEG_BANK[b] || b; };
 const QSTATUS = ['প্রকাশিত','খসড়া','রিভিউ দরকার'];
@@ -472,7 +473,7 @@ function en(e){ return {...e, type:e.type || 'Academic', status:e.status || (e.l
 
 /* ---------- সোর্স: একই প্রশ্ন, একাধিক বোর্ড-সাল ---------- */
 function srcOf(q){
-  if (q.bank && q.bank !== 'HSC Board Question' && q.bank !== 'বিগত বিশ্ববিদ্যালয়ের প্রশ্ন') return [];
+  if (q.bank && q.bank !== 'HSC Board Question' && q.bank !== 'বিগত বিশ্ববিদ্যালয়ের প্রশ্ন' && q.bank !== QBH && q.bank !== QBV) return [];
   const out = [], V = isV(q), add = (b, y) => { b = V ? uni(b) : String(b || '').trim(); y = bd(y).trim(); if (b && !out.some(x => x[0] === b && x[1] === y)) out.push([b, y]); };
   add(q.board, V ? q.session : q.year);
   (Array.isArray(q.sources) ? q.sources : []).forEach(x => { const a = String(x).split('|'); add(a[0], a[1]); });
@@ -493,7 +494,7 @@ function parseSrcLines(t, V){
   return Array.from(new Set(out));
 }
 function ownMode(e){ return e.type === 'Live' || e.type === 'Weekly'; }
-function inGroup(e, q){ if (e.type === 'Mega') return q.bank === 'বিগত বিশ্ববিদ্যালয়ের প্রশ্ন' || q.bank === 'বিশ্ববিদ্যালয়ের প্র্যাকটিস প্রশ্ন' || q.bank === 'মেগা'; if (e.type === 'Academic' || e.type === 'Master') return q.bank === 'HSC Board Question' || q.bank === 'HSC Non-Board Question'; return true; }
+function inGroup(e, q){ if (e.type === 'Mega') return q.bank === 'বিগত বিশ্ববিদ্যালয়ের প্রশ্ন' || q.bank === 'বিশ্ববিদ্যালয়ের প্র্যাকটিস প্রশ্ন' || q.bank === 'মেগা'; if (e.type === 'Academic' || e.type === 'Master') return q.bank === 'HSC Board Question' || q.bank === 'HSC Non-Board Question'; return q.bank !== QBH && q.bank !== QBV; }
 function qcount(e){ return Array.isArray(e.items) ? `প্রশ্ন ${bn(e.items.length)}/${bn(e.count)} যোগ হয়েছে` : `${bn(e.count)}টি প্রশ্ন`; }
 
 /* ---------- নতুন সাহায্যকারী: ছবি, ডুপ্লিকেট, মান যাচাই, ডাউনলোড ---------- */
@@ -504,14 +505,14 @@ function fixImg(u){ u = String(u || '').trim(); if (!u) return ''; const m = u.m
 const isUrl = u => /^(https?:\/\/\S+|data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+)$/i.test(String(u || ''));
 function agoBn(sec){ if (!sec) return 'কখনো না'; const d = Math.max(0, Date.now() / 1000 - sec); if (d < 120) return 'এইমাত্র'; if (d < 3600) return bn(Math.floor(d / 60)) + ' মিনিট আগে'; if (d < 86400) return bn(Math.floor(d / 3600)) + ' ঘণ্টা আগে'; return bn(Math.floor(d / 86400)) + ' দিন আগে'; }
 function tsSec(t){ if (!t) return 0; if (t.seconds) return t.seconds; if (typeof t === 'number') return t > 1e12 ? t / 1000 : t; const d = Date.parse(t); return isNaN(d) ? 0 : d / 1000; }
-function dupKeyOf(q){ return nk(q.stimulus) + '¦' + nk(q.question) + '¦' + (q.options || []).map(x => nk(x)).sort().join('¦'); }
+function dupKeyOf(q, bk){ return normBank(q.bank || bk) + '¦' + nk(q.stimulus) + '¦' + nk(q.question) + '¦' + (q.options || []).map(x => nk(x)).sort().join('¦'); }
 let _dk = null, _dm = null;
 function dupInfo(){ if (_dk !== Q) { _dk = Q; _dm = {}; Q.forEach(q => { const k = dupKeyOf(q); (_dm[k] = _dm[k] || []).push(q.id); }); } return _dm; }
 function isDup(q){ const l = dupInfo()[dupKeyOf(q)]; return !!(l && l.length > 1); }
 function qIssues(q){
   const r = [];
   if (!(q.explanation || '').trim()) r.push('ব্যাখ্যা নেই');
-  if (!(q.chapter || '').trim()) r.push('অধ্যায় নেই');
+  if (!(q.chapter || '').trim() && q.bank !== QBH && q.bank !== QBV) r.push('অধ্যায় নেই');
   if (!(q.subject || '').trim()) r.push('বিষয় নেই');
   if ([q.imageUrl, q.stimulusImageUrl].concat(q.optionImageUrls || []).some(u => u && !isUrl(u))) r.push('ছবির লিংক ঠিক নয়');
   if (q.options.some(o => !String(o || '').trim())) r.push('অপশন ফাঁকা');
@@ -539,7 +540,7 @@ const ROMAN = ['i','ii','iii','iv','v','vi','vii','viii'];
 function itemOf(q, src){
   const o = {question:q.question, options:q.options.slice(), answer:q.answer, explanation:q.explanation || ''};
   if (src) o.src = src;
-  if (q.bank === 'HSC Board Question' || q.bank === 'বিগত বিশ্ববিদ্যালয়ের প্রশ্ন') {
+  if (q.bank === 'HSC Board Question' || q.bank === 'বিগত বিশ্ববিদ্যালয়ের প্রশ্ন' || q.bank === QBH || q.bank === QBV) {
     if (Array.isArray(q.sources) && q.sources.length) o.sources = q.sources.slice();
     if (q.board) o.board = q.board;
     if (q.year) o.year = String(q.year);
@@ -965,10 +966,10 @@ function parseAny(text, def, frows, skipDup){
   rows.forEach((r, i) => {
     const res = buildRow(r, def, mode === 'text' ? 'text' : mode);
     if (res.bad) { bad.push({n:i + 1, why:res.bad, src:res.src, raw:r}); return; }
-    const q = res.ok, k = dupKeyOf(q);
+    const q = res.ok, qb = normBank(q.bank || (def && def.bank) || ''), k = dupKeyOf(q, qb);
     res.warns.forEach(w => warns.push({n:i + 1, msg:w}));
     q._n = i + 1;
-    const qb = q.bank || (def && def.bank) || '', qs0 = primaryOf(q, qb), MB = ['HSC Board Question', 'বিগত বিশ্ববিদ্যালয়ের প্রশ্ন'];
+    const qs0 = primaryOf(q, qb), MB = ['HSC Board Question', 'বিগত বিশ্ববিদ্যালয়ের প্রশ্ন', QBH, QBV];
     if (skipDup && ex[k]) {
       const old = byId(Q, ex[k][0]);
       if (old && old.bank === qb && MB.indexOf(qb) > -1 && qs0 && !srcOf(old).some(x => x[0] + '|' + x[1] === qs0) && !merge.some(m => m.id === old.id && m.s === qs0)) { merge.push({id:old.id, s:qs0, n:i + 1, q}); return; }
@@ -1080,20 +1081,22 @@ function vHome(){
 
 const AV_AREAS = [
   ['প্র্যাকটিস', [['smart','অধ্যায়ভিত্তিক','বোর্ড + নন-বোর্ড, অধ্যায় অনুযায়ী',['B','N']], ['hsc','বোর্ড প্র্যাকটিস','বোর্ড প্রশ্ন, সব সাল একসাথে',['B']], ['var','ভার্সিটি প্র্যাকটিস','বিগত ভার্সিটি প্রশ্ন, সব সেশন একসাথে',['V']]]],
-  ['প্রশ্নব্যাংক', [['qbh','HSC','বোর্ড + সাল + বিষয়',['B']], ['qba','ভর্তি','বিগত ভার্সিটি প্রশ্ন',['V']]]],
+  ['প্রশ্নব্যাংক', [['qbh','HSC','নিজস্ব ব্যাংক: বোর্ড + সাল + বিষয়',['H']], ['qba','ভার্সিটি','নিজস্ব ব্যাংক: ভার্সিটি + সেশন + ইউনিট',['W']]]],
   ['পরীক্ষার প্রশ্ন-পুল', [['acad','Academy (শিক্ষার্থী নিজে বানায়)','বোর্ড + নন-বোর্ড',['B','N']], ['mast','Master মডেল টেস্ট','বিষয়ভিত্তিক, বোর্ড + নন-বোর্ড',['B','N']], ['mega','Mega পরীক্ষা','ভার্সিটি পূর্ববর্তী + ভার্সিটি প্র্যাকটিস',['V','P']]]]
 ];
-const AV_BK = {B:'HSC Board Question', N:'HSC Non-Board Question', V:'বিগত বিশ্ববিদ্যালয়ের প্রশ্ন', P:'বিশ্ববিদ্যালয়ের প্র্যাকটিস প্রশ্ন'};
+const AV_BK = {B:'HSC Board Question', N:'HSC Non-Board Question', V:'বিগত বিশ্ববিদ্যালয়ের প্রশ্ন', P:'বিশ্ববিদ্যালয়ের প্র্যাকটিস প্রশ্ন', H:QBH, W:QBV};
 function avFind(id){ for (const g of AV_AREAS) for (const a of g[1]) if (a[0] === id) return a; return null; }
 function avIn(a){ const names = a[3].map(k => AV_BK[k]); return Q.filter(q => names.indexOf(normBank(q.bank)) > -1); }
 function avCnt(l){ return [l.length, l.filter(q => q.status === 'প্রকাশিত').length, l.filter(q => q.status !== 'প্রকাশিত').length]; }
 function avWhere(q){
   if (q.status !== 'প্রকাশিত') return ['<span class="pill bad">অ্যাপে আসছে না, ' + esc(q.status || 'খসড়া') + '</span>'];
-  if (!q.subject || !q.chapter) return ['<span class="pill bad">অধ্যায় নেই, কোথাও আসবে না</span>'];
   const b = normBank(q.bank), w = [];
-  if (b === AV_BK.B) w.push('অধ্যায়ভিত্তিক','বোর্ড প্র্যাকটিস','প্রশ্নব্যাংক HSC','Academy','Master মডেল টেস্ট');
+  if (b === QBH) return ['<span class="pill good">প্রশ্নব্যাংক HSC</span>'];
+  if (b === QBV) return ['<span class="pill good">প্রশ্নব্যাংক ভার্সিটি</span>'];
+  if (!q.subject || !q.chapter) return ['<span class="pill bad">অধ্যায় নেই, কোথাও আসবে না</span>'];
+  if (b === AV_BK.B) w.push('অধ্যায়ভিত্তিক','বোর্ড প্র্যাকটিস','Academy','Master মডেল টেস্ট');
   else if (b === AV_BK.N) w.push('অধ্যায়ভিত্তিক','Academy','Master মডেল টেস্ট');
-  else if (b === AV_BK.V) w.push('ভার্সিটি প্র্যাকটিস','প্রশ্নব্যাংক ভর্তি','Mega পুল');
+  else if (b === AV_BK.V) w.push('ভার্সিটি প্র্যাকটিস','Mega পুল');
   else if (b === AV_BK.P) w.push('Mega পুল');
   return w.map(x => `<span class="pill good">${x}</span>`);
 }
@@ -1146,6 +1149,8 @@ const FTABS = [
   {id:'board', name:'HSC Board Question', ic:'🏛️', bank:'HSC Board Question', lv:['board','year','subject','chapter']},
   {id:'non', name:'HSC Non-Board Question', ic:'📘', bank:'HSC Non-Board Question', lv:['subject','chapter']},
   {id:'vprev', name:'বিগত বিশ্ববিদ্যালয়ের প্রশ্ন', ic:'🎓', bank:'বিগত বিশ্ববিদ্যালয়ের প্রশ্ন', lv:['uni','sess','unit','subject']},
+  {id:'qbh', name:'প্রশ্নব্যাংক HSC', ic:'📚', bank:QBH, lv:['board','year','subject']},
+  {id:'qbv', name:'প্রশ্নব্যাংক ভার্সিটি', ic:'🏫', bank:QBV, lv:['uni','sess','unit','subject']},
   {id:'vprac', name:'বিশ্ববিদ্যালয়ের প্র্যাকটিস প্রশ্ন', ic:'✏️', bank:'বিশ্ববিদ্যালয়ের প্র্যাকটিস প্রশ্ন', lv:['subject','chapter']}
 ];
 const FLBL = {board:'বোর্ড', year:'সাল', subject:'বিষয়', chapter:'অধ্যায়', uni:'বিশ্ববিদ্যালয়', sess:'সেশন', unit:'ইউনিট'};
