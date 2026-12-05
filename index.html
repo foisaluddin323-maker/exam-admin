@@ -363,7 +363,96 @@ async function uploadImage(file){
   if (!r.ok || !j.secure_url) throw new Error((j.error && j.error.message) || 'আপলোড হয়নি');
   return j.secure_url.replace('/upload/', '/upload/f_auto,q_auto/');
 }
-const UPBTN = id => `<button type="button" class="btn sm ghost" data-a="imgup" data-v="${id}" style="margin-top:6px">ছবি আপলোড</button>`;
+/* ---------- লজিক গেট / বর্তনী আঁকার টুল (ছবি হিসেবে সরাসরি প্রশ্নে বসে, আপলোড লাগে না) ---------- */
+const GATES = ['AND','OR','NOT','NAND','NOR','XOR','XNOR'];
+function gateShape(t, x, y){
+  const bub = /^(NAND|NOR|XNOR|NOT)$/.test(t), base = t === 'NAND' ? 'AND' : t === 'NOR' ? 'OR' : t === 'XNOR' ? 'XOR' : t;
+  let d, w = 58, svg = '';
+  if (base === 'AND') d = 'M0 0H28C46 0 58 10 58 22C58 34 46 44 28 44H0Z';
+  else if (base === 'NOT') { d = 'M0 0L44 22L0 44Z'; w = 44; }
+  else d = 'M0 0H14C34 0 50 12 58 22C50 32 34 44 14 44H0C10 32 10 12 0 0Z';
+  svg += '<path class="g" transform="translate(' + x + ' ' + y + ')" d="' + d + '"/>';
+  if (base === 'XOR') svg += '<path class="w" transform="translate(' + x + ' ' + y + ')" d="M-8 0C2 12 2 32 -8 44"/>';
+  let ox = x + w;
+  if (bub) { svg += '<circle class="g" cx="' + (ox + 4.5) + '" cy="' + (y + 22) + '" r="4.5"/>'; ox += 9; }
+  const one = base === 'NOT', ix = base === 'XOR' ? x - 5 : x + (base === 'OR' ? 4 : 0);
+  return {svg, out:{x:ox, y:y + 22}, ins: one ? [{x:x, y:y + 22}] : [{x:ix, y:y + 12}, {x:ix, y:y + 32}]};
+}
+function gateSvg(o){
+  const lab = (x, y, t, a) => '<text x="' + x + '" y="' + y + '"' + (a ? ' text-anchor="' + a + '"' : '') + '>' + String(t || '').replace(/[<&>]/g, '') + '</text>';
+  let body = '', W, H;
+  if (o.mode === 1) {
+    const g = gateShape(o.g1, 110, 30); W = 270; H = 104;
+    body += g.svg;
+    if (g.ins.length === 1) body += '<path class="w" d="M40 ' + g.ins[0].y + 'H' + g.ins[0].x + '"/>' + lab(10, g.ins[0].y + 5, o.a);
+    else body += '<path class="w" d="M40 ' + g.ins[0].y + 'H' + g.ins[0].x + 'M40 ' + g.ins[1].y + 'H' + g.ins[1].x + '"/>' + lab(10, g.ins[0].y + 5, o.a) + lab(10, g.ins[1].y + 5, o.b);
+    body += '<path class="w" d="M' + g.out.x + ' ' + g.out.y + 'H235"/>' + lab(244, g.out.y + 5, o.y);
+  } else {
+    const g1 = gateShape(o.g1, 110, 16), g2 = gateShape(o.g2, 110, 110), g3 = gateShape(o.g3, 240, 63); W = 400; H = 190;
+    body += g1.svg + g2.svg + g3.svg;
+    const i1 = g1.ins, i2 = g2.ins, f = g3.ins;
+    const bx1 = Math.max(g1.out.x, g2.out.x) + 14;
+    body += '<path class="w" d="M' + g1.out.x + ' ' + g1.out.y + 'H' + bx1 + 'V' + f[0].y + 'H' + f[0].x + '"/>';
+    if (f.length > 1) body += '<path class="w" d="M' + g2.out.x + ' ' + g2.out.y + 'H' + bx1 + 'V' + f[1].y + 'H' + f[1].x + '"/>';
+    body += '<path class="w" d="M' + g3.out.x + ' ' + g3.out.y + 'H370"/>' + lab(378, g3.out.y + 5, o.y);
+    if (o.mode === 3) {
+      const L = [o.a, o.b], bus = [52, 76];
+      [0, 1].forEach(k => {
+        const p1 = i1[k], p2 = i2[1 - k]; if (!p1 && !p2) return;
+        const a1 = p1 || i1[0], a2 = p2 || i2[0];
+        body += '<path class="w" d="M34 ' + a1.y + 'H' + a1.x + 'M' + bus[k] + ' ' + a1.y + 'V' + a2.y + 'H' + a2.x + '"/><circle class="j" cx="' + bus[k] + '" cy="' + a1.y + '" r="3.6"/>' + lab(8, a1.y + 5, L[k]);
+      });
+    } else {
+      const pts = [[i1[0], o.a], [i1[1], o.b], [i2[0], o.c], [i2[1], o.d]];
+      pts.forEach(q => { if (q[0]) body += '<path class="w" d="M34 ' + q[0].y + 'H' + q[0].x + '"/>' + lab(8, q[0].y + 5, q[1]); });
+    }
+  }
+  return {w:W, h:H, svg:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '"><style>.w{stroke:#111;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.g{stroke:#111;stroke-width:2;fill:#fff}.j{fill:#111}text{fill:#111;font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:15px}</style><rect width="100%" height="100%" fill="#fff"/>' + body + '</svg>'};
+}
+function gateToPng(o){
+  return new Promise((res, rej) => {
+    const r = gateSvg(o), img = new Image();
+    img.onload = () => { const c = document.createElement('canvas'); c.width = r.w * 2; c.height = r.h * 2; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height); res(c.toDataURL('image/png')); };
+    img.onerror = () => rej(new Error('ছবি বানানো যায়নি'));
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(r.svg);
+  });
+}
+function openGate(target){
+  const old = document.getElementById('gatebox'); if (old) old.remove();
+  const ov = document.createElement('div'); ov.id = 'gatebox'; ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:200;overflow:auto;padding:14px';
+  const gs = id => '<select id="' + id + '">' + GATES.map(g => '<option>' + g + '</option>').join('') + '</select>';
+  ov.innerHTML = '<div class="card" style="max-width:520px;margin:0 auto"><h2>লজিক গেট / বর্তনী আঁকুন</h2>'
+    + '<label for="gm">কেমন বর্তনী</label><select id="gm"><option value="1">একটি গেট</option><option value="2">দুই স্তর: ৪টি আলাদা ইনপুট (A, B, C, D)</option><option value="3">দুই স্তর: A, B দুই গেটেই যায়</option></select>'
+    + '<div class="two"><div><label for="g1" id="g1l">গেট</label>' + gs('g1') + '</div><div id="g2w"><label for="g2">নিচের গেট</label>' + gs('g2') + '</div></div>'
+    + '<div id="g3w"><label for="g3">শেষ গেট (দুটির আউটপুট যেখানে মিলবে)</label>' + gs('g3') + '</div>'
+    + '<div class="two"><div><label for="ga">ইনপুট ১</label><input id="ga" value="A"></div><div id="gbw"><label for="gb">ইনপুট ২</label><input id="gb" value="B"></div></div>'
+    + '<div class="two" id="gcdw"><div><label for="gc">ইনপুট ৩</label><input id="gc" value="C"></div><div><label for="gd">ইনপুট ৪</label><input id="gd" value="D"></div></div>'
+    + '<label for="gy">আউটপুটের নাম</label><input id="gy" value="Y">'
+    + '<div id="gpv" style="background:#fff;border:1px solid var(--line,#ccc);border-radius:10px;margin-top:10px;padding:6px;overflow:auto;text-align:center"></div>'
+    + '<div class="btns" style="margin-top:12px"><button class="btn" type="button" id="guse">ছবিটি প্রশ্নে বসান</button><button class="btn ghost" type="button" id="gcl">বাতিল</button></div><div class="msg" id="gmsg">ছবি সরাসরি প্রশ্নের সাথে সেভ হবে, আলাদা আপলোড লাগবে না।</div></div>';
+  document.body.appendChild(ov);
+  const $g = i => document.getElementById(i);
+  const val = () => ({mode:+$g('gm').value, g1:$g('g1').value, g2:$g('g2').value, g3:$g('g3').value, a:$g('ga').value, b:$g('gb').value, c:$g('gc').value, d:$g('gd').value, y:$g('gy').value});
+  const sync = () => {
+    const o = val(), two = o.mode > 1;
+    $g('g2w').hidden = !two; $g('g3w').hidden = !two; $g('gcdw').hidden = o.mode !== 2; $g('g1l').textContent = two ? 'উপরের গেট' : 'গেট';
+    $g('gbw').hidden = !two && o.g1 === 'NOT';
+    $g('gpv').innerHTML = gateSvg(o).svg.replace(/width="\d+" height="\d+"/, 'style="max-width:100%;height:auto"');
+  };
+  ov.addEventListener('input', sync); ov.addEventListener('change', sync);
+  $g('g1').value = 'OR'; $g('g2').value = 'OR'; $g('g3').value = 'NOR'; sync();
+  $g('gcl').onclick = () => ov.remove();
+  $g('guse').onclick = async () => {
+    try {
+      const url = await gateToPng(val()), t = document.getElementById(target); if (!t) { ov.remove(); return; }
+      t.value = url; t.dispatchEvent(new Event('input', {bubbles:true}));
+      let p = t.parentNode.querySelector('.imgpv[data-for="' + target + '"]'); if (!p) { p = document.createElement('img'); p.className = 'imgpv'; p.dataset.for = target; p.style.cssText = 'max-height:90px;max-width:100%;margin-top:6px;border-radius:8px;display:block;background:#fff'; (t.nextElementSibling || t).after(p); } p.src = url;
+      ov.remove(); toast('চিত্র বসেছে ✓');
+    } catch (e) { $g('gmsg').textContent = e.message || 'হয়নি'; }
+  };
+}
+
+const UPBTN = id => `<button type="button" class="btn sm ghost" data-a="imgup" data-v="${id}" style="margin-top:6px">ছবি আপলোড</button> <button type="button" class="btn sm ghost" data-a="gate" data-v="${id}" style="margin-top:6px">লজিক গেট আঁকুন</button>`;
 function errMsg(e){ return e && e.code === 'permission-denied' ? 'অনুমতি নেই। Firestore রুলে এই অংশ যোগ করতে হবে (সেটিংস → অ্যাডমিন ও সিকিউরিটি)।' : 'সমস্যা: ' + ((e && (e.code || e.message)) || 'অজানা'); }
 async function run(p, okMsg){ try { await p; if (okMsg) toast(okMsg); return true; } catch(e) { toast(errMsg(e)); return false; } }
 function log(m){ addDoc(collection(db,'audit'), {msg:m, by:(ME&&ME.email)||'', at:serverTimestamp()}).catch(() => {}); }
@@ -412,7 +501,7 @@ const FEATS = [['ai','AI টিউটর ও ব্যাখ্যা'],['cq','�
 const bd = s => String(s ?? '').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d));
 const nk = s => String(s ?? '').normalize('NFC').replace(/[‌‍]/g, '').replace(/\s+/g, ' ').replace(/[?？।.,;:!"'“”‘’()\[\]{}\-–—]/g, '').trim().toLowerCase();
 function fixImg(u){ u = String(u || '').trim(); if (!u) return ''; const m = u.match(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/(.+)$/i); return m ? 'https://raw.githubusercontent.com/' + m[1] + '/' + m[2] + '/' + m[3].replace(/\?.*$/, '') : u; }
-const isUrl = u => /^https?:\/\/\S+$/i.test(String(u || ''));
+const isUrl = u => /^(https?:\/\/\S+|data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+)$/i.test(String(u || ''));
 function agoBn(sec){ if (!sec) return 'কখনো না'; const d = Math.max(0, Date.now() / 1000 - sec); if (d < 120) return 'এইমাত্র'; if (d < 3600) return bn(Math.floor(d / 60)) + ' মিনিট আগে'; if (d < 86400) return bn(Math.floor(d / 3600)) + ' ঘণ্টা আগে'; return bn(Math.floor(d / 86400)) + ' দিন আগে'; }
 function tsSec(t){ if (!t) return 0; if (t.seconds) return t.seconds; if (typeof t === 'number') return t > 1e12 ? t / 1000 : t; const d = Date.parse(t); return isNaN(d) ? 0 : d / 1000; }
 function dupKeyOf(q){ return nk(q.stimulus) + '¦' + nk(q.question) + '¦' + (q.options || []).map(x => nk(x)).sort().join('¦'); }
@@ -579,7 +668,7 @@ function qForm(){
   <div class="adv-box${q && (q.session || q.unit) ? ' open' : ''}" id="advbox"><div class="two"><div><label for="fss">সেশন</label><input id="fss" placeholder="যেমন ২০২২-২৩" value="${esc(v('session',''))}"></div><div><label for="fun">ইউনিট</label><input id="fun" placeholder="যেমন ক ইউনিট" value="${esc(v('unit',''))}"></div></div></div>
   <label for="fstim">উদ্দীপক (ঐচ্ছিক)</label><textarea id="fstim" style="min-height:64px" placeholder="উদ্দীপক থাকলে এখানে লিখুন">${esc(v('stimulus',''))}</textarea>
   <label for="fsi">উদ্দীপকের ছবির লিংক (ঐচ্ছিক)</label><input id="fsi" placeholder="https://..." value="${esc(v('stimulusImageUrl',''))}">${UPBTN('fsi')}
-  <label for="fq1">প্রশ্ন</label><textarea id="fq1" required>${esc(v('question',''))}</textarea>
+  <div class="s" style="margin-top:8px">কোড লিখতে তিন ব্যাক-কোট দিয়ে ঘিরুন (\`\`\`)। সারণি লিখতে প্রতি লাইনে | A | B | X | ফরম্যাট দিন, প্রথম লাইন হেডার। উদ্দীপক, প্রশ্ন, অপশন ও ব্যাখ্যা সবখানে চলে।</div><label for="fq1">প্রশ্ন</label><textarea id="fq1" required>${esc(v('question',''))}</textarea>
   <label for="fst2">বহুপদী বিবৃতি (ঐচ্ছিক, প্রতি লাইনে একটি: i, ii, iii)</label><textarea id="fst2" style="min-height:64px" placeholder="প্রতি লাইনে একটি বিবৃতি">${esc(Array.isArray(v('statements',[])) ? v('statements',[]).join('\n') : '')}</textarea>
   <label>অপশন (সঠিকটির পাশে গোল চিহ্নে ট্যাপ করুন)</label>${[0,1,2,3].map(i => `<div class="opt"><input type="radio" name="ans" value="${i}" id="r${i}" aria-label="সঠিক উত্তর ${i + 1}"${q && q.answer === i ? ' checked' : ''}><input type="text" id="o${i}" placeholder="${L[i]}) অপশন" value="${esc(q ? q.options[i] : '')}"></div>`).join('')}
   <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">অপশনের ছবির লিংক (ঐচ্ছিক)</summary>${[0,1,2,3].map(i => `<label for="oi${i}">${L[i]}) অপশনের ছবি</label><input id="oi${i}" placeholder="https://..." value="${esc((v('optionImageUrls',[]) || [])[i] || '')}">${UPBTN('oi' + i)}`).join('')}</details>
@@ -1419,6 +1508,7 @@ document.addEventListener('click', async ev => {
     case 'xclear': { if (!ask('xclear')) return; const e = byId(E, S.exq); if (await run(updateDoc(doc(db, 'exams', e.id), {items:[]}), 'সব প্রশ্ন মুছে গেছে')) log(e.name + ': সব প্রশ্ন সরানো হয়েছে'); return; }
     case 'uopen': S.us = S.us === v ? null : v; render(); return;
     case 'cldsave': { const cloud = ($('cdn').value || '').trim(), preset = ($('cdp').value || '').trim(); if (!cloud || !preset) { toast('Cloud name ও Upload preset দুটোই দিন'); return; } toast(cldSet({cloud, preset}) ? 'সেভ হয়েছে' : 'সেভ করা যায়নি'); render(); return; }
+    case 'gate': openGate(v); return;
     case 'imgup': { const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*';
       f.onchange = async () => { const file = f.files && f.files[0]; if (!file) return; toast('ছবি আপলোড হচ্ছে...');
         try { const url = await uploadImage(file), t = $(v); if (t) { t.value = url; t.dispatchEvent(new Event('input', {bubbles:true}));
