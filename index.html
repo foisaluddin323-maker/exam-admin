@@ -293,7 +293,7 @@ const UNI_LEG = {'সকল বোর্ড':'সম্মিলিত বোর
 const uni = x => UNI_LEG[String(x || '').trim()] || String(x || '').trim();
 const QBH = 'প্রশ্নব্যাংক HSC', QBV = 'প্রশ্নব্যাংক ভার্সিটি';
 const isV = q => q.bank === 'বিগত বিশ্ববিদ্যালয়ের প্রশ্ন' || q.bank === QBV || q.bank === 'বিশ্ববিদ্যালয়ের প্র্যাকটিস প্রশ্ন' || q.bank === 'মেগা';
-const BANKS = ['HSC Board Question','HSC Non-Board Question','বিগত বিশ্ববিদ্যালয়ের প্রশ্ন','বিশ্ববিদ্যালয়ের প্র্যাকটিস প্রশ্ন','মেগা',QBH,QBV];
+const BANKS = ['HSC Board Question','HSC Non-Board Question','বিগত বিশ্ববিদ্যালয়ের প্রশ্ন','বিশ্ববিদ্যালয়ের প্র্যাকটিস প্রশ্ন','মেগা'];
 const LEG_BANK = {'HSC বোর্ড':'HSC Board Question','স্মার্ট প্র্যাকটিস':'HSC Non-Board Question','বিশ্ববিদ্যালয়':'বিগত বিশ্ববিদ্যালয়ের প্রশ্ন','ভার্সিটি প্র্যাকটিস':'বিশ্ববিদ্যালয়ের প্র্যাকটিস প্রশ্ন'};
 const normBank = b => { b = String(b == null ? '' : b).trim(); return LEG_BANK[b] || b; };
 const QSTATUS = ['প্রকাশিত','খসড়া','রিভিউ দরকার'];
@@ -1085,7 +1085,7 @@ function vHome(){
 
 const AV_AREAS = [
   ['প্র্যাকটিস', [['smart','অধ্যায়ভিত্তিক','বোর্ড + নন-বোর্ড, অধ্যায় অনুযায়ী',['B','N']], ['hsc','বোর্ড প্র্যাকটিস','বোর্ড প্রশ্ন, সব সাল একসাথে',['B']], ['var','ভার্সিটি প্র্যাকটিস','বিগত ভার্সিটি প্রশ্ন, সব সেশন একসাথে',['V']]]],
-  ['প্রশ্নব্যাংক', [['qbh','HSC','নিজস্ব ব্যাংক: বোর্ড + সাল + বিষয়',['H']], ['qba','ভার্সিটি','নিজস্ব ব্যাংক: ভার্সিটি + সেশন + ইউনিট',['W']]]],
+  ['প্রশ্নব্যাংক', [['qbh','HSC','HSC Board Question থেকেই আসে (আলাদা যোগ করতে হয় না)',['B']], ['qba','ভার্সিটি','বিগত বিশ্ববিদ্যালয়ের প্রশ্ন থেকেই আসে (আলাদা যোগ করতে হয় না)',['V']]]],
   ['পরীক্ষার প্রশ্ন-পুল', [['acad','Academy (শিক্ষার্থী নিজে বানায়)','বোর্ড + নন-বোর্ড',['B','N']], ['mast','Master মডেল টেস্ট','বিষয়ভিত্তিক, বোর্ড + নন-বোর্ড',['B','N']], ['mega','Mega পরীক্ষা','ভার্সিটি পূর্ববর্তী + ভার্সিটি প্র্যাকটিস',['V','P']]]]
 ];
 const AV_BK = {B:'HSC Board Question', N:'HSC Non-Board Question', V:'বিগত বিশ্ববিদ্যালয়ের প্রশ্ন', P:'বিশ্ববিদ্যালয়ের প্র্যাকটিস প্রশ্ন', H:QBH, W:QBV};
@@ -1183,7 +1183,7 @@ function fBadge(n, p){ if (n === 0) return '<span class="pill bad">প্রশ�
 function vFolder(){
   const T = FTABS[S.ftab] || FTABS[0], path = S.fpath.slice(0, T.lv.length), lv = T.lv[path.length];
   const cnt = t => Q.filter(q => q.bank === t.bank).length;
-  const tabs = `<div class="seg" style="overflow-x:auto;flex-wrap:nowrap">${FTABS.map((t, i) => `<button type="button" data-a="ftab" data-v="${i}" aria-pressed="${i === S.ftab}" style="flex:none">${t.ic} ${t.name} (${bn(cnt(t))})</button>`).join('')}</div>`;
+  const tabs = `<div class="seg" style="overflow-x:auto;flex-wrap:nowrap">${FTABS.map((t, i) => (t.bank === QBH || t.bank === QBV) && !cnt(t) ? '' : `<button type="button" data-a="ftab" data-v="${i}" aria-pressed="${i === S.ftab}" style="flex:none">${t.ic} ${t.name} (${bn(cnt(t))})</button>`).join('')}</div>`;
   const crumbs = `<div style="display:flex;flex-wrap:wrap;gap:6px;margin:12px 0"><button class="btn sm ghost" data-a="fcrumb" data-v="-1">${esc(T.name)}</button>${path.map((p, i) => `<button class="btn sm ghost" data-a="fcrumb" data-v="${i}">${esc(bn(p))}</button>`).join('')}</div>`;
   const opts0 = fOpts(lv, path, T), base = fFilter(T, path);
   const rows = opts0.map(o => { const qs = base.filter(q => fMatch(q, lv, o, (T.lv[0] === 'board' || T.lv[0] === 'uni') ? path[0] : '')), n = qs.length, p = qs.filter(q => q.status === 'প্রকাশিত').length;
