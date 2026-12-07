@@ -993,6 +993,12 @@ function collectImp(prefix){
   if (prefix === 'imp') Object.assign(f, {bank:g('ibk'), status:g('ist'), subject:g('isub'), board:g('ibd'), year:g('iyr'), chapter:g('ich'), session:g('iss')});
   return f;
 }
+const EXAMPLE_JSON_FULL = JSON.stringify([
+  {question:'প্রশ্ন এখানে লিখুন', options:['প্রথম অপশন','দ্বিতীয় অপশন','তৃতীয় অপশন','চতুর্থ অপশন'], answer:'ক', explanation:'ব্যাখ্যা এখানে', subject:'ICT', chapter:'অধ্যায়ের নাম', board:'ঢাকা', year:'2023', bank:'HSC Board Question', qno:1},
+  {question:'উদ্দীপকসহ প্রশ্ন (ছবি থাকলে stimulusImageUrl-এ লিংক)', stimulus:'উদ্দীপকের লেখা', stimulusImageUrl:'https://raw.githubusercontent.com/foisaluddin323-maker/exam-master-images/main/ছবির-নাম.png', options:['ক','খ','গ','ঘ'], answer:'খ', explanation:'ব্যাখ্যা', subject:'ICT', chapter:'অধ্যায়ের নাম', board:'রাজশাহী', year:'2022', bank:'HSC Board Question', qno:2},
+  {question:'নন-বোর্ড প্রশ্ন (কলেজের নাম college-এ)', options:['ক','খ','গ','ঘ'], answer:'গ', explanation:'ব্যাখ্যা', subject:'ICT', chapter:'অধ্যায়ের নাম', college:'কলেজের নাম', year:'2023', bank:'HSC Non-Board Question'},
+  {question:'ভার্সিটি প্রশ্ন', options:['ক','খ','গ','ঘ'], answer:'ঘ', explanation:'ব্যাখ্যা', subject:'Physics', university:'ঢাকা বিশ্ববিদ্যালয়', session:'2022-23', unit:'ক', bank:'বিগত বিশ্ববিদ্যালয়ের প্রশ্ন'}
+], null, 1);
 function impBox(prefix, target){
   const p = S[prefix], f = S[prefix + 'Form'] || {}, fi = S.fileInfo && S.fileInfo.p === prefix ? S.fileInfo : null;
   return `<div class="card"><h2>একসাথে অনেক প্রশ্ন (বাল্ক ইমপোর্ট)</h2><p class="sub">Excel (.xlsx), CSV, JSON বা সাধারণ লেখা, যেটা সুবিধা। আগে যাচাই হবে, তারপর আপনি দেখে নিয়ে যোগ করবেন। উত্তর না থাকলে বা বোঝা না গেলে ওই প্রশ্ন নেওয়া হবে না, আন্দাজে উত্তর বসানো হয় না।</p>
@@ -1009,6 +1015,7 @@ function impBox(prefix, target){
   <div class="msg"><b>সাধারণ লেখা:</b> প্রশ্নের নম্বর, ক) খ) গ) ঘ) অপশন, তারপর "উত্তর: খ" ও "ব্যাখ্যা: ..."। উদ্দীপক থাকলে প্রশ্নের আগে "উদ্দীপক: ..." লাইন। বহুপদীতে প্রশ্নের পরে i. ii. iii. লাইন। ছবি থাকলে "ছবি: https://..." লাইন।</div>
   <div class="example-json">${esc(EXAMPLE_TEXT)}</div>
   <div class="msg"><b>Excel/CSV:</b> প্রথম সারিতে কলামের নাম (question, a, b, c, d, answer, explanation, subject, chapter, board, year, stimulus, statements, imageUrl, imageA…imageD)। বাংলা নামও চলে (প্রশ্ন, উত্তর, ব্যাখ্যা, অধ্যায়, সাল, উদ্দীপক, বিবৃতি)। উত্তর ক/খ/গ/ঘ বা A/B/C/D লিখুন। সংখ্যা লিখলে ১=ক, ২=খ, ৩=গ, ৪=ঘ। বিবৃতি ও অপশনের ছবি একই ঘরে একাধিক হলে | চিহ্ন দিয়ে আলাদা করুন। "ব্যাকআপ ও টেমপ্লেট" পেজ থেকে তৈরি টেমপ্লেট নামিয়ে নিতে পারেন।</div>
+  <div class="msg"><b>JSON নমুনা:</b> চারটা উদাহরণ (বোর্ড, উদ্দীপকসহ, নন-বোর্ড, ভার্সিটি)। কপি করে নিজের প্রশ্ন দিয়ে বদলান।<div class="example-json" id="exjson" style="white-space:pre-wrap;max-height:220px;overflow:auto">${esc(EXAMPLE_JSON_FULL)}</div><button type="button" class="btn sm" data-a="copyjson" style="margin-top:8px">নমুনা JSON কপি করুন</button></div>
   <div class="msg"><b>JSON:</b> উত্তর অক্ষরে ("ক"…"ঘ") অথবা ০ থেকে ৩ সংখ্যায় (০=ক, ১=খ, ২=গ, ৩=ঘ)।</div>
   <div class="example-json" id="${prefix}ex">${esc(EXAMPLE_JSON)}</div><button class="btn sm ghost" type="button" data-a="${prefix}exfill">JSON উদাহরণ বসান</button>
   <div class="msg">ছবি দিতে GitHub-এ ছবি তুলে তার লিংক দিন। github.com/.../blob/... লিংক দিলে নিজে raw লিংকে বদলে নেওয়া হবে।</div></details>
@@ -1549,6 +1556,7 @@ document.addEventListener('click', async ev => {
     case 'savn': { if (!S.ne) return; const nt = $('nt'); if (!nt.value.trim()) return toast('বার্তা লিখুন'); if (await run(updateDoc(doc(db, 'notices', S.ne), {title:$('ntt').value.trim(), text:nt.value.trim(), audience:$('na').value, kind:$('nk').value, link:$('nl').value.trim(), expiry:$('nx').value || '', examId:$('nex').value || '', push:!!$('np').checked}), 'নোটিশ বদলানো হয়েছে')) { log('নোটিশ সম্পাদনা'); S.ne = null; render(); } return; }
     case 'deln': if (!ask('n' + v)) return; await run(deleteDoc(doc(db, 'notices', v)), 'নোটিশ মুছে গেছে'); return;
     case 'savec': if (await run(setDoc(doc(db, 'config', 'app'), {ver:$('cv').value.trim(), minVer:$('cmv').value.trim(), maintMsg:$('cmm').value.trim(), storeUrl:$('csu').value.trim(), shareMsg:$('csm').value.trim(), qsyncHours:Math.max(0, parseInt($('cqs').value, 10) || 0), freePractice:Math.max(0, parseInt($('cfp').value, 10) || 0), freeExam:Math.max(0, parseInt($('cfe').value, 10) || 0), freeQb:Math.max(0, parseInt($('cfq').value, 10) || 0), tgUrl:$('ctg').value.trim(), waChannelUrl:$('cwc').value.trim(), community:$('ccm').value.trim(), support:$('cs').value.trim(), phone:$('cph').value.trim(), whatsapp:$('cwa').value.trim(), facebook:$('cfb').value.trim()}, {merge:true}), 'সেভ হয়েছে')) log('অ্যাপের তথ্য আপডেট হয়েছে'); return;
+    case 'copyjson': { try { await navigator.clipboard.writeText(EXAMPLE_JSON_FULL); toast('নমুনা কপি হয়েছে'); } catch(e) { const el = document.getElementById('exjson'); if (el) { const r = document.createRange(); r.selectNodeContents(el); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(r); } toast('লেখাটি বাছা হয়েছে, কপি করে নিন'); } return; }
     case 'copyrules': { const t = $('rulebox'); try { await navigator.clipboard.writeText(t.value); toast('কপি হয়েছে'); } catch(e) { t.select(); toast('লেখাটি বাছা হয়েছে, কপি করে নিন'); } return; }
   }
 });
