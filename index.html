@@ -283,7 +283,7 @@ const DEFAULT_STRUCT = {
   'উচ্চতর গণিত ২য় পত্র':['১ম: বাস্তব সংখ্যা ও অসমতা','২য়: যোগাশ্রয়ী প্রোগ্রাম','৩য়: জটিল সংখ্যা','৪র্থ: বহুপদী ও বহুপদী সমীকরণ','৫ম: দ্বিপদী বিস্তৃতি','৬ষ্ঠ: কণিক','৭ম: বিপরীত ত্রিকোণমিতিক ফাংশন ও সমীকরণ','৮ম: স্থিতিবিদ্যা','৯ম: সমতলে বস্তুকণার গতি','১০ম: বিস্তার পরিমাপ ও সম্ভাবনা']
 };
 const DEFAULT_MISSIONS = [{t:'দৈনিক ১০টি MCQ সমাধান',xp:50,on:true},{t:'একটি পূর্ণাঙ্গ মডেল টেস্ট',xp:100,on:true},{t:'১টি সৃজনশীল (CQ) অনুশীলন',xp:60,on:true},{t:'ভুল উত্তর রিভিশন টেস্ট',xp:40,on:true}];
-const DEFAULT_APP = {maint:false,force:false,reg:true,board:true,secureScreen:true,ver:'',minVer:'',support:'',phone:'',whatsapp:'',facebook:'',maintMsg:'',storeUrl:'',shareMsg:'',limitOn:false,adsOn:false,freePractice:3,freeExam:3,freeQb:3,qsyncHours:0,tgUrl:'',waChannelUrl:'',community:'',feat:{}};
+const DEFAULT_APP = {masterOff:[],maint:false,force:false,reg:true,board:true,secureScreen:true,ver:'',minVer:'',support:'',phone:'',whatsapp:'',facebook:'',maintMsg:'',storeUrl:'',shareMsg:'',limitOn:false,adsOn:false,freePractice:3,freeExam:3,freeQb:3,qsyncHours:0,tgUrl:'',waChannelUrl:'',community:'',feat:{}};
 const SEC_ITEMS = ['Firestore রুল: শুধু অ্যাডমিন লিখতে পারবে','Firebase Auth-এ শুধু Email/Password চালু','রুলে অ্যাডমিন UID বসানো','App Check চালু করা','নিয়মিত ব্যাকআপ এক্সপোর্ট'];
 const BOARDS = ['সম্মিলিত বোর্ড','ঢাকা','চট্টগ্রাম','রাজশাহী','কুমিল্লা','যশোর','বরিশাল','সিলেট','দিনাজপুর','ময়মনসিংহ','মাদ্রাসা','কারিগরি'];
 const ABBR = {'ঢাকা':'ঢা. বো.','রাজশাহী':'রা. বো.','কুমিল্লা':'কু. বো.','যশোর':'য. বো.','চট্টগ্রাম':'চ. বো.','বরিশাল':'ব. বো.','সিলেট':'সি. বো.','দিনাজপুর':'দি. বো.','ময়মনসিংহ':'ম. বো.','মাদ্রাসা':'মা. বো.','কারিগরি':'কা. বো.','সম্মিলিত বোর্ড':'সম্মি. বো.'};
@@ -806,17 +806,36 @@ function vMission(){
   return `<div class="sec"><div><h1>মিশন ও XP</h1><p class="sub">অ্যাপের "আজকের মিশন"</p></div></div><div class="card">${CFG.missions.map((m, i) => `<div class="row"><div><div class="t">${esc(m.t)}</div><div style="margin-top:6px;display:flex;align-items:center;gap:8px"><input type="number" id="mxp${i}" value="${m.xp}" min="0" style="width:96px" aria-label="XP"><span class="s">XP</span></div></div><div style="display:flex;gap:8px;align-items:center">${sw(`id="mon${i}"`, m.on, 'মিশন চালু')}${delBtn('m' + i, 'delm', i)}</div></div>`).join('') || '<div class="empty">কোনো মিশন নেই</div>'}<div style="margin-top:12px"><button class="btn" data-a="savem">পরিবর্তন সেভ করুন</button></div></div>
   <div class="card" style="margin-top:12px"><h2>নতুন মিশন</h2><label for="mt">মিশনের নাম</label><input id="mt"><div class="btns" style="margin-top:12px"><button class="btn" data-a="addm">যোগ করুন</button></div></div>`;
 }
+function chapterWarn(p){
+  const g = {};
+  p.ok.forEach(q => { const k = CFG.struct[q.subject]; if (k && q.chapter && k.indexOf(q.chapter) < 0) g[q.subject + ' → ' + q.chapter] = (g[q.subject + ' → ' + q.chapter] || 0) + 1; });
+  const ks = Object.keys(g); if (!ks.length) return '';
+  return `<div class="panel"><div class="s" style="color:var(--warn);margin-bottom:6px"><b>অধ্যায়ের নাম তালিকায় নেই (${bn(ks.length)}টি):</b></div>${ks.map(k => `<div class="s">${esc(k)} · ${bn(g[k])}টি প্রশ্ন</div>`).join('')}<div class="s" style="margin-top:6px">এগুলো ভুল অধ্যায়ে যেতে পারে। ফাইলে নাম হুবহু বদলে দিন, অথবা যোগ করার পর "বিষয় ও অধ্যায় → অধ্যায় মেলান" থেকে ঠিক করুন।</div></div>`;
+}
 function vStruct(){
   const subs = Object.keys(CFG.struct); if (subs.indexOf(S.sSub) < 0) S.sSub = subs[0];
   const ch = CFG.struct[S.sSub] || [];
+  const off = (CFG.app.masterOff || []).indexOf(S.sSub) > -1, nq = Q.filter(q => q.subject === S.sSub).length;
+  const mm = mismatchCh();
   return `<div class="sec"><div><h1>বিষয় ও অধ্যায়</h1><p class="sub">এখানে যোগ করলে প্রশ্ন ও পরীক্ষার তালিকায় আসবে</p></div></div><div class="cols2"><div class="card"><label for="ssub" style="margin-top:0">বিষয়</label><select id="ssub">${opts(subs, S.sSub)}</select>
-  ${ch.length ? ch.map((c, i) => `<div class="row"><div class="t">${esc(c)}</div>${delBtn('c' + i, 'delc', i)}</div>`).join('') : '<div class="empty">এই বিষয়ে এখনো অধ্যায় নেই। নিচে যোগ করুন।</div>'}
+  <div class="row" style="gap:8px;flex-wrap:wrap"><input id="rsub" value="${esc(S.sSub || '')}" aria-label="বিষয়ের নাম" style="flex:1 1 140px"><button class="btn sm ghost" data-a="rens">নাম বদলান</button>${delBtn('ds' + S.sSub, 'dels', 'x', 'বিষয় মুছুন')}</div>
+  <div class="s" style="margin:4px 0 8px">এই বিষয়ে ${bn(nq)}টি প্রশ্ন আছে। নাম বদলালে এগুলোর বিষয়ও বদলে যাবে। বিষয় মুছলে শুধু তালিকা থেকে যাবে, প্রশ্ন থাকবে।</div>
+  <div class="row"><div><div class="t">Master মডেল টেস্ট</div><div class="s">${off ? 'এখন অ্যাপে লুকানো' : 'এখন অ্যাপে দেখা যায়'}</div></div><button class="btn sm ${off ? 'good' : 'ghost'}" data-a="mastoff">${off ? 'চালু করুন' : 'লুকান'}</button></div>
+  ${ch.length ? ch.map((c, i) => `<div class="row" style="gap:8px"><input id="rc${i}" value="${esc(c)}" aria-label="অধ্যায়ের নাম" style="flex:1 1 120px"><button class="btn sm ghost" data-a="renc" data-v="${i}">সেভ</button>${delBtn('c' + i, 'delc', i)}</div>`).join('') : '<div class="empty">এই বিষয়ে এখনো অধ্যায় নেই। নিচে যোগ করুন।</div>'}
   <label for="nch">নতুন অধ্যায়</label><input id="nch" placeholder="যেমন ৭ম: নতুন অধ্যায়"><div style="margin-top:10px"><button class="btn" data-a="addc">অধ্যায় যোগ করুন</button></div></div>
-  <div class="card"><h2>নতুন বিষয়</h2><label for="nsub">বিষয়ের নাম</label><input id="nsub"><div style="margin-top:10px"><button class="btn" data-a="adds">বিষয় যোগ করুন</button></div><h3 style="margin-top:18px">বোর্ড</h3><div class="btns" style="margin-top:8px">${BOARDS.map(b => `<span class="pill">${b}</span>`).join('')}</div></div></div>`;
+  <div class="card"><h2>নতুন বিষয়</h2><label for="nsub">বিষয়ের নাম</label><input id="nsub"><div style="margin-top:10px"><button class="btn" data-a="adds">বিষয় যোগ করুন</button></div><h3 style="margin-top:18px">বোর্ড</h3><div class="btns" style="margin-top:8px">${BOARDS.map(b => `<span class="pill">${b}</span>`).join('')}</div></div></div>
+  <div class="card" style="margin-top:12px"><h2>অধ্যায় মেলান (${esc(S.sSub || '')})</h2><p class="sub">এই বিষয়ের যেসব প্রশ্নের অধ্যায়ের নাম ওপরের তালিকার সাথে হুবহু মেলে না, সেগুলো এখানে। সঠিক অধ্যায় বেছে বাটন চাপলে সব প্রশ্ন একসাথে ঠিক হবে।</p>
+  ${mm.length ? mm.map((m, i) => `<div class="row" style="gap:8px;flex-wrap:wrap"><div style="flex:1 1 100%"><div class="t">${esc(m.name)}</div><div class="s">${bn(m.n)}টি প্রশ্ন</div></div><select id="fx${i}" aria-label="সঠিক অধ্যায়" style="flex:1 1 160px">${ch.map(c => `<option value="${esc(c)}"${chMatch(m.name, c) ? ' selected' : ''}>${esc(c)}</option>`).join('')}<option value="__add__">+ এটাকেই নতুন অধ্যায় করুন</option></select><button class="btn sm" data-a="fixch" data-v="${i}">মেলান</button></div>`).join('') : '<div class="empty">সব প্রশ্নের অধ্যায় তালিকার সাথে মিলেছে।</div>'}</div>`;
+}
+function mismatchCh(){
+  const known = CFG.struct[S.sSub] || [], g = {};
+  Q.forEach(q => { if (q.subject === S.sSub && q.chapter && known.indexOf(q.chapter) < 0) g[q.chapter] = (g[q.chapter] || 0) + 1; });
+  return Object.keys(g).map(name => ({name, n:g[name]}));
 }
 function vAdmins(){
   return `<div class="sec"><div><h1>অ্যাডমিন ও সিকিউরিটি</h1><p class="sub">কে এই প্যানেল চালাতে পারবে</p></div></div><div class="cols2"><div class="card"><h2>এই প্যানেলের অ্যাডমিন</h2><div class="row"><div><div class="t">${esc(ME ? ME.email : '')}</div><div class="s">মালিক · UID: ${esc(ADMIN_UID)}</div></div></div><div class="msg">অ্যাডমিন যোগ করতে হলে কোডের ADMIN_UID ও Firestore রুলে নতুন UID বসাতে হয়। এটা আমি করে দিতে পারি, বললেই হবে।</div></div>
   <div class="card"><h2>নিরাপত্তা করণীয় তালিকা</h2><p class="sub">নিজে যাচাই করে টিক দিন</p>${SEC_ITEMS.map((c, i) => `<label class="chk" style="margin:0;color:var(--ink);font-size:1em"><input type="checkbox" data-a="sec" data-v="${i}"${CFG.sec['i' + i] ? ' checked' : ''}><span>${esc(c)}</span></label>`).join('')}</div></div>
+  <div class="card" style="margin-top:12px"><h2>JSON নমুনা (৪ ধরনের প্রশ্ন)</h2><p class="sub">প্রতিটা ধরনের নিজের বক্স। কপি করে নিজের প্রশ্ন দিয়ে বদলান।</p>${sampleBoxes()}</div>
   <div class="card" style="margin-top:12px"><h2>নতুন অংশের জন্য Firestore রুল</h2><p class="sub">নোটিশ, রিপোর্ট, কন্ট্রোল ও ইতিহাস সেভ করতে এই রুল লাগবে। এগুলো না দিলে ওই অংশগুলো "অনুমতি নেই" দেখাবে, বাকি সব ঠিক চলবে।</p>
   <textarea id="rulebox" readonly style="font-family:monospace;font-size:.8em;min-height:240px;margin-top:10px">${esc(RULES_SNIPPET)}</textarea><div style="margin-top:10px"><button class="btn ghost" data-a="copyrules">কপি করুন</button></div>
   <div class="msg">Firebase Console → Firestore Database → Rules ট্যাবে গিয়ে আগের রুলের শেষে (শেষ দুটো } এর আগে) পেস্ট করে Publish চাপুন।</div></div>`;
@@ -993,12 +1012,18 @@ function collectImp(prefix){
   if (prefix === 'imp') Object.assign(f, {bank:g('ibk'), status:g('ist'), subject:g('isub'), board:g('ibd'), year:g('iyr'), chapter:g('ich'), session:g('iss')});
   return f;
 }
-const EXAMPLE_JSON_FULL = JSON.stringify([
-  {question:'প্রশ্ন এখানে লিখুন', options:['প্রথম অপশন','দ্বিতীয় অপশন','তৃতীয় অপশন','চতুর্থ অপশন'], answer:'ক', explanation:'ব্যাখ্যা এখানে', subject:'ICT', chapter:'অধ্যায়ের নাম', board:'ঢাকা', year:'2023', bank:'HSC Board Question', qno:1},
-  {question:'উদ্দীপকসহ প্রশ্ন (ছবি থাকলে stimulusImageUrl-এ লিংক)', stimulus:'উদ্দীপকের লেখা', stimulusImageUrl:'https://raw.githubusercontent.com/foisaluddin323-maker/exam-master-images/main/ছবির-নাম.png', options:['ক','খ','গ','ঘ'], answer:'খ', explanation:'ব্যাখ্যা', subject:'ICT', chapter:'অধ্যায়ের নাম', board:'রাজশাহী', year:'2022', bank:'HSC Board Question', qno:2},
-  {question:'নন-বোর্ড প্রশ্ন (কলেজের নাম college-এ)', options:['ক','খ','গ','ঘ'], answer:'গ', explanation:'ব্যাখ্যা', subject:'ICT', chapter:'অধ্যায়ের নাম', college:'কলেজের নাম', year:'2023', bank:'HSC Non-Board Question'},
-  {question:'ভার্সিটি প্রশ্ন', options:['ক','খ','গ','ঘ'], answer:'ঘ', explanation:'ব্যাখ্যা', subject:'Physics', university:'ঢাকা বিশ্ববিদ্যালয়', session:'2022-23', unit:'ক', bank:'বিগত বিশ্ববিদ্যালয়ের প্রশ্ন'}
-], null, 1);
+const IMGBASE = 'https://raw.githubusercontent.com/foisaluddin323-maker/exam-master-images/main/';
+const SAMPLES = [
+  {k:'board', t:'১) HSC বোর্ড প্রশ্ন', n:'ব্যাংক: HSC Board Question। board ও year দিন। বোর্ড, সাল ও বিষয় অনুযায়ী অ্যাপে দেখাবে।', o:[{question:'প্রশ্ন এখানে লিখুন', options:['প্রথম অপশন','দ্বিতীয় অপশন','তৃতীয় অপশন','চতুর্থ অপশন'], answer:'ক', explanation:'ব্যাখ্যা এখানে', subject:'ICT', chapter:'অধ্যায়ের নাম', board:'ঢাকা', year:'2023', bank:'HSC Board Question', qno:1}]},
+  {k:'stim', t:'২) উদ্দীপক ও ছবিসহ প্রশ্ন', n:'উদ্দীপকের লেখা stimulus-এ, ছবির লিংক stimulusImageUrl-এ। একই উদ্দীপকের প্রশ্নগুলো পরপর আসবে।', o:[{question:'উদ্দীপক দেখে প্রশ্ন', stimulus:'উদ্দীপকের লেখা', stimulusImageUrl:IMGBASE+'ছবির-নাম.png', options:['ক','খ','গ','ঘ'], answer:'খ', explanation:'ব্যাখ্যা', subject:'ICT', chapter:'অধ্যায়ের নাম', board:'রাজশাহী', year:'2022', bank:'HSC Board Question', qno:2}]},
+  {k:'nonboard', t:'৩) HSC নন-বোর্ড প্রশ্ন', n:'ব্যাংক: HSC Non-Board Question। কলেজের নাম college-এ। প্রশ্নের নিচে "কলেজ, সাল" দেখাবে।', o:[{question:'নন-বোর্ড প্রশ্ন', options:['ক','খ','গ','ঘ'], answer:'গ', explanation:'ব্যাখ্যা', subject:'ICT', chapter:'অধ্যায়ের নাম', college:'কলেজের নাম', year:'2023', bank:'HSC Non-Board Question'}]},
+  {k:'varsity', t:'৪) বিগত বিশ্ববিদ্যালয়ের প্রশ্ন', n:'ব্যাংক: বিগত বিশ্ববিদ্যালয়ের প্রশ্ন। university, session ও unit দিন। ভর্তি প্রশ্নব্যাংকে যাবে।', o:[{question:'ভার্সিটি প্রশ্ন', options:['ক','খ','গ','ঘ'], answer:'ঘ', explanation:'ব্যাখ্যা', subject:'Physics', university:'ঢাকা বিশ্ববিদ্যালয়', session:'2022-23', unit:'ক', year:'2023', bank:'বিগত বিশ্ববিদ্যালয়ের প্রশ্ন'}]}
+].map(x => Object.assign(x, {text: JSON.stringify(x.o, null, 1)}));
+const CSV_HEAD = 'question,a,b,c,d,answer,explanation,subject,chapter,board,year,bank,stimulus,imageUrl';
+function sampleBoxes(){
+  return SAMPLES.map(x => `<div class="msg" style="margin-top:10px"><b>${x.t}</b><div class="s" style="margin:4px 0">${x.n}</div><div class="example-json" id="exs_${x.k}" style="white-space:pre-wrap;max-height:200px;overflow:auto">${esc(x.text)}</div><button type="button" class="btn sm" data-a="copyex" data-v="${x.k}" style="margin-top:8px">এটি কপি করুন</button></div>`).join('')
+   + `<div class="msg" style="margin-top:10px"><b>৫) Excel / CSV-এর প্রথম সারি</b><div class="s" style="margin:4px 0">এই কলামের নামগুলো প্রথম সারিতে লিখুন। উত্তর: ক, খ, গ বা ঘ।</div><div class="example-json" id="exs_csv" style="white-space:pre-wrap">${esc(CSV_HEAD)}</div><button type="button" class="btn sm" data-a="copyex" data-v="csv" style="margin-top:8px">এটি কপি করুন</button></div>`;
+}
 function impBox(prefix, target){
   const p = S[prefix], f = S[prefix + 'Form'] || {}, fi = S.fileInfo && S.fileInfo.p === prefix ? S.fileInfo : null;
   return `<div class="card"><h2>একসাথে অনেক প্রশ্ন (বাল্ক ইমপোর্ট)</h2><p class="sub">Excel (.xlsx), CSV, JSON বা সাধারণ লেখা, যেটা সুবিধা। আগে যাচাই হবে, তারপর আপনি দেখে নিয়ে যোগ করবেন। উত্তর না থাকলে বা বোঝা না গেলে ওই প্রশ্ন নেওয়া হবে না, আন্দাজে উত্তর বসানো হয় না।</p>
@@ -1015,7 +1040,7 @@ function impBox(prefix, target){
   <div class="msg"><b>সাধারণ লেখা:</b> প্রশ্নের নম্বর, ক) খ) গ) ঘ) অপশন, তারপর "উত্তর: খ" ও "ব্যাখ্যা: ..."। উদ্দীপক থাকলে প্রশ্নের আগে "উদ্দীপক: ..." লাইন। বহুপদীতে প্রশ্নের পরে i. ii. iii. লাইন। ছবি থাকলে "ছবি: https://..." লাইন।</div>
   <div class="example-json">${esc(EXAMPLE_TEXT)}</div>
   <div class="msg"><b>Excel/CSV:</b> প্রথম সারিতে কলামের নাম (question, a, b, c, d, answer, explanation, subject, chapter, board, year, stimulus, statements, imageUrl, imageA…imageD)। বাংলা নামও চলে (প্রশ্ন, উত্তর, ব্যাখ্যা, অধ্যায়, সাল, উদ্দীপক, বিবৃতি)। উত্তর ক/খ/গ/ঘ বা A/B/C/D লিখুন। সংখ্যা লিখলে ১=ক, ২=খ, ৩=গ, ৪=ঘ। বিবৃতি ও অপশনের ছবি একই ঘরে একাধিক হলে | চিহ্ন দিয়ে আলাদা করুন। "ব্যাকআপ ও টেমপ্লেট" পেজ থেকে তৈরি টেমপ্লেট নামিয়ে নিতে পারেন।</div>
-  <div class="msg"><b>JSON নমুনা:</b> চারটা উদাহরণ (বোর্ড, উদ্দীপকসহ, নন-বোর্ড, ভার্সিটি)। কপি করে নিজের প্রশ্ন দিয়ে বদলান।<div class="example-json" id="exjson" style="white-space:pre-wrap;max-height:220px;overflow:auto">${esc(EXAMPLE_JSON_FULL)}</div><button type="button" class="btn sm" data-a="copyjson" style="margin-top:8px">নমুনা JSON কপি করুন</button></div>
+  <div class="msg"><b>JSON নমুনা (ধরন অনুযায়ী আলাদা):</b> নিচে প্রতিটার নিজের কপি বাটন আছে।</div>${sampleBoxes()}
   <div class="msg"><b>JSON:</b> উত্তর অক্ষরে ("ক"…"ঘ") অথবা ০ থেকে ৩ সংখ্যায় (০=ক, ১=খ, ২=গ, ৩=ঘ)।</div>
   <div class="example-json" id="${prefix}ex">${esc(EXAMPLE_JSON)}</div><button class="btn sm ghost" type="button" data-a="${prefix}exfill">JSON উদাহরণ বসান</button>
   <div class="msg">ছবি দিতে GitHub-এ ছবি তুলে তার লিংক দিন। github.com/.../blob/... লিংক দিলে নিজে raw লিংকে বদলে নেওয়া হবে।</div></details>
@@ -1032,6 +1057,7 @@ function impResult(p, prefix){
   (p.merge && p.merge.length ? `<div class="panel"><div class="s" style="margin-bottom:6px"><b>একই প্রশ্ন আগে আছে, নতুন প্রশ্ন না বানিয়ে শুধু সোর্স যোগ হবে:</b></div>${p.merge.slice(0, 15).map(m => `<div class="s">সারি ${bn(m.n)}: ${esc(m.q.question.slice(0, 50))} — + ${esc(String(m.s).replace('|', ' '))}</div>`).join('')}${p.merge.length > 15 ? `<div class="s">আরও ${bn(p.merge.length - 15)}টি</div>` : ''}</div>` : '') +
   (p.dup.length ? `<div class="panel"><div class="s" style="margin-bottom:6px"><b>ডুপ্লিকেট, যোগ হবে না:</b></div>${p.dup.slice(0, 15).map(d => `<div class="s">সারি ${bn(d.n)}: ${esc(d.q.question.slice(0, 60))} — ${esc(d.where)}</div>`).join('')}${p.dup.length > 15 ? `<div class="s">আরও ${bn(p.dup.length - 15)}টি</div>` : ''}</div>` : '') +
   (p.warns.length ? `<div class="panel"><div class="s" style="margin-bottom:6px"><b>সতর্কতা (প্রশ্ন যোগ হবে, তবু দেখে নিন):</b></div>${p.warns.slice(0, 15).map(w => `<div class="s">সারি ${bn(w.n)}: ${esc(w.msg)}</div>`).join('')}${p.warns.length > 15 ? `<div class="s">আরও ${bn(p.warns.length - 15)}টি</div>` : ''}</div>` : '') +
+  chapterWarn(p) +
   (p.ok.length ? `<div class="panel"><div class="s" style="margin-bottom:6px"><b>${S.impAll ? 'সব' : 'প্রথম ' + bn(Math.min(5, p.ok.length)) + 'টি'} দেখে নিন, সঠিক উত্তর ঠিক আছে কিনা:</b></div>${list.map(q => `<div style="border-top:1px solid var(--line);padding:8px 0">${q.stimulus ? `<div class="s">উদ্দীপক: ${esc(q.stimulus.slice(0, 120))}</div>` : ''}<div class="t">${bn(q._n)}. ${esc(q.question)}</div>${(q.statements || []).map((s, i) => `<div class="s">${ROMAN[i] || bn(i + 1)}. ${esc(s)}</div>`).join('')}<div class="s">সঠিক: ${L[q.answer]}) ${esc(q.options[q.answer])}</div><div class="s">${esc([q.subject, q.chapter, q.board, q.year].filter(Boolean).join(' · ') || 'বিষয় বা সাল দেওয়া নেই')}${q.imageUrl ? ' · ছবি আছে' : ''}${q.optionImageUrls.length ? ' · অপশনে ছবি' : ''}${q.explanation ? '' : ' · ব্যাখ্যা নেই'}</div></div>`).join('')}${p.ok.length > 5 ? `<button class="btn sm ghost" style="margin-top:8px" data-a="impall">${S.impAll ? 'কম দেখান' : 'সবগুলো দেখুন'}</button>` : ''}</div>` : '');
 }
 function normSubject(sub, paper){
@@ -1278,7 +1304,7 @@ function vUserList(){
         <div class="s">${esc(line2)}</div>
         <div class="s">XP ${bn(u.xp || 0)} · ${online ? '<b style="color:var(--good)">এখন সক্রিয়</b>' : 'সর্বশেষ ' + agoBn(act)}</div></div>
       <button class="btn sm ghost" data-a="uopen" data-v="${u.id}">${open ? 'বন্ধ' : 'খুলুন'}</button></div>
-    ${open ? `<div class="panel">${UFIELDS.filter(f => u[f[0]]).map(f => `<div class="s"><b>${f[1]}:</b> ${esc(u[f[0]])}</div>`).join('')}<div class="s"><b>যোগ দিয়েছে:</b> ${esc(fmtDate(u.createdAt) || '—')}</div><div class="s"><b>ID:</b> ${esc(u.id)}</div><div class="btns" style="margin-top:10px"><button class="btn sm ${u.blocked ? 'good' : 'danger'}" data-a="blk" data-v="${u.id}">${u.blocked ? 'আনব্লক' : 'ব্লক করুন'}</button><button class="btn sm ghost" data-a="shot" data-v="${u.id}">${u.allowScreenshot ? 'স্ক্রিনশট অনুমতি বাতিল' : 'স্ক্রিনশটের অনুমতি দিন'}</button><button class="btn sm ghost" data-a="xp" data-v="${u.id}:50">+৫০ XP</button><button class="btn sm ghost" data-a="xp" data-v="${u.id}:-50">−৫০ XP</button><button class="btn sm ghost" data-a="rkhide" data-v="${u.id}">${u.hidden ? 'তালিকায় দেখান' : 'মেধা তালিকা থেকে লুকান'}</button>${delBtn('rp' + u.id, 'reset', u.id, 'XP রিসেট')}${delBtn('du' + u.id, 'delu', u.id, 'ইউজার মুছুন')}</div></div>` : ''}</div>`;
+    ${open ? `<div class="panel">${UFIELDS.filter(f => u[f[0]]).map(f => `<div class="s"><b>${f[1]}:</b> ${esc(u[f[0]])}</div>`).join('')}<div class="s"><b>যোগ দিয়েছে:</b> ${esc(fmtDate(u.createdAt) || '—')}</div><div class="s"><b>ID:</b> ${esc(u.id)}</div>${S.ued === u.id ? `<div class="panel" style="margin-top:8px"><label for="ued_name">নাম</label><input id="ued_name" value="${esc(u.name || '')}"><label for="ued_phone">ফোন</label><input id="ued_phone" value="${esc(u.phone || '')}"><label for="ued_college">কলেজ</label><input id="ued_college" value="${esc(u.college || '')}"><label for="ued_district">জেলা</label><input id="ued_district" value="${esc(u.district || '')}"><label for="ued_cls">শ্রেণি</label><input id="ued_cls" value="${esc(u.studentClass || '')}"><div style="margin-top:10px"><button class="btn" data-a="usaveed" data-v="${u.id}">সেভ করুন</button></div></div>` : ''}<div class="btns" style="margin-top:10px"><button class="btn sm ${u.blocked ? 'good' : 'danger'}" data-a="blk" data-v="${u.id}">${u.blocked ? 'আনব্লক' : 'ব্লক করুন'}</button><button class="btn sm ghost" data-a="shot" data-v="${u.id}">${u.allowScreenshot ? 'স্ক্রিনশট অনুমতি বাতিল' : 'স্ক্রিনশটের অনুমতি দিন'}</button><button class="btn sm ghost" data-a="xp" data-v="${u.id}:50">+৫০ XP</button><button class="btn sm ghost" data-a="xp" data-v="${u.id}:-50">−৫০ XP</button><button class="btn sm ghost" data-a="uedit" data-v="${u.id}">${S.ued === u.id ? 'edit বন্ধ' : 'তথ্য edit'}</button><button class="btn sm ghost" data-a="rkhide" data-v="${u.id}">${u.hidden ? 'তালিকায় দেখান' : 'মেধা তালিকা থেকে লুকান'}</button>${delBtn('rp' + u.id, 'reset', u.id, 'XP রিসেট')}${delBtn('du' + u.id, 'delu', u.id, 'ইউজার মুছুন')}</div></div>` : ''}</div>`;
   };
   return `<div class="sec"><div><h1>ইউজার ম্যানেজার</h1><p class="sub">মোট ${bn(U.length)} জন · দেখানো হচ্ছে ${bn(l.length)} জন</p></div><button class="btn sm ghost" data-a="expu">CSV নামান</button></div>
   <div class="uchips">${chips.map(c => `<button type="button" class="uchip" data-a="ufq" data-v="${esc(c[0])}" aria-pressed="${S.ufil === c[0]}">${c[0]} <b>${bn(c[1])}</b></button>`).join('')}</div>
@@ -1546,6 +1572,34 @@ document.addEventListener('click', async ev => {
     case 'addc': { const nc = $('nch'); if (!nc.value.trim()) return toast('অধ্যায়ের নাম লিখুন'); const data = JSON.parse(JSON.stringify(CFG.struct)); data[S.sSub] = (data[S.sSub] || []).concat([nc.value.trim()]); if (await run(setDoc(doc(db, 'config', 'struct'), {data}), 'অধ্যায় যোগ হয়েছে')) log('নতুন অধ্যায় যোগ: ' + nc.value.trim()); return; }
     case 'delc': { if (!ask('c' + v)) return; const data = JSON.parse(JSON.stringify(CFG.struct)); data[S.sSub].splice(+v, 1); await run(setDoc(doc(db, 'config', 'struct'), {data}), 'অধ্যায় মুছে গেছে'); return; }
     case 'adds': { const ns = $('nsub'), nm = ns.value.trim(); if (!nm || CFG.struct[nm]) return toast('নতুন নাম লিখুন'); const data = JSON.parse(JSON.stringify(CFG.struct)); data[nm] = []; S.sSub = nm; if (await run(setDoc(doc(db, 'config', 'struct'), {data}), 'বিষয় যোগ হয়েছে')) log('নতুন বিষয় যোগ: ' + nm); return; }
+    case 'renc': {
+      const old = (CFG.struct[S.sSub] || [])[+v], nw = ($('rc' + v).value || '').trim(); if (!nw || nw === old) return toast('নতুন নাম লিখুন');
+      const data = JSON.parse(JSON.stringify(CFG.struct)); data[S.sSub][+v] = nw;
+      if (!await run(setDoc(doc(db, 'config', 'struct'), {data}))) return;
+      const ids = Q.filter(q => q.subject === S.sSub && q.chapter === old).map(q => q.id);
+      try { await batchDo(ids, (bt, id) => bt.update(doc(db, 'questions', id), {chapter:nw})); } catch (e) { return toast(errMsg(e)); }
+      toast('অধ্যায়ের নাম বদলেছে (' + bn(ids.length) + 'টি প্রশ্ন)'); log('অধ্যায় নাম বদল: ' + old + ' → ' + nw); return; }
+    case 'rens': {
+      const old = S.sSub, nw = ($('rsub').value || '').trim(); if (!nw || nw === old) return toast('নতুন নাম লিখুন'); if (CFG.struct[nw]) return toast('এই নামে বিষয় আগেই আছে');
+      const data = {}; Object.keys(CFG.struct).forEach(k => { data[k === old ? nw : k] = CFG.struct[k]; });
+      if (!await run(setDoc(doc(db, 'config', 'struct'), {data}))) return;
+      const ids = Q.filter(q => q.subject === old).map(q => q.id);
+      try { await batchDo(ids, (bt, id) => bt.update(doc(db, 'questions', id), {subject:nw})); } catch (e) { return toast(errMsg(e)); }
+      const mo = (CFG.app.masterOff || []).map(x => x === old ? nw : x); if (mo.join() !== (CFG.app.masterOff || []).join()) await run(setDoc(doc(db, 'config', 'app'), {masterOff:mo}, {merge:true}));
+      S.sSub = nw; toast('বিষয়ের নাম বদলেছে (' + bn(ids.length) + 'টি প্রশ্ন)'); log('বিষয় নাম বদল: ' + old + ' → ' + nw); return; }
+    case 'dels': { if (!ask('ds' + S.sSub)) return; const data = JSON.parse(JSON.stringify(CFG.struct)); const old = S.sSub; delete data[old]; if (!Object.keys(data).length) return toast('শেষ বিষয়টা মোছা যাবে না'); if (await run(setDoc(doc(db, 'config', 'struct'), {data}), 'বিষয় তালিকা থেকে গেছে')) { log('বিষয় মোছা: ' + old); S.sSub = Object.keys(data)[0]; } return; }
+    case 'mastoff': { const cur = (CFG.app.masterOff || []).slice(), i = cur.indexOf(S.sSub); if (i > -1) cur.splice(i, 1); else cur.push(S.sSub); if (await run(setDoc(doc(db, 'config', 'app'), {masterOff:cur}, {merge:true}), i > -1 ? 'Master-এ চালু হয়েছে' : 'Master থেকে লুকানো হয়েছে')) log('Master মডেল টেস্ট ' + (i > -1 ? 'চালু' : 'বন্ধ') + ': ' + S.sSub); return; }
+    case 'fixch': {
+      const m = mismatchCh()[+v]; if (!m) return; let nw = $('fx' + v).value;
+      if (nw === '__add__') { nw = m.name; const data = JSON.parse(JSON.stringify(CFG.struct)); data[S.sSub] = (data[S.sSub] || []).concat([nw]); if (!await run(setDoc(doc(db, 'config', 'struct'), {data}))) return; }
+      const ids = Q.filter(q => q.subject === S.sSub && q.chapter === m.name).map(q => q.id);
+      try { await batchDo(ids, (bt, id) => bt.update(doc(db, 'questions', id), {chapter:nw})); } catch (e) { return toast(errMsg(e)); }
+      toast(bn(ids.length) + 'টি প্রশ্নের অধ্যায় ঠিক হয়েছে'); log('অধ্যায় মেলানো: ' + m.name + ' → ' + nw); return; }
+    case 'uedit': S.ued = S.ued === v ? null : v; render(); return;
+    case 'usaveed': {
+      const g = k => ($('ued_' + k).value || '').trim(), d = {name:g('name'), phone:g('phone'), college:g('college'), district:g('district'), studentClass:g('cls')};
+      Object.keys(d).forEach(k => { if (!d[k]) delete d[k]; }); if (!Object.keys(d).length) return toast('কিছু লিখুন');
+      if (await run(updateDoc(doc(db, 'users', v), d), 'ইউজারের তথ্য সেভ হয়েছে')) { log('ইউজারের তথ্য বদলানো: ' + (d.name || v)); S.ued = null; } return; }
     case 'fixr': S.eq = v; S.qseg = 'form'; S.tab = 'q'; render(); window.scrollTo(0, 0); return;
     case 'rsolve': await run(updateDoc(doc(db, 'reports', v), {status:'সমাধান হয়েছে'}), 'সমাধান হিসেবে চিহ্নিত'); return;
     case 'rdrop': await run(deleteDoc(doc(db, 'reports', v)), 'রিপোর্ট বাতিল হয়েছে'); return;
@@ -1556,7 +1610,7 @@ document.addEventListener('click', async ev => {
     case 'savn': { if (!S.ne) return; const nt = $('nt'); if (!nt.value.trim()) return toast('বার্তা লিখুন'); if (await run(updateDoc(doc(db, 'notices', S.ne), {title:$('ntt').value.trim(), text:nt.value.trim(), audience:$('na').value, kind:$('nk').value, link:$('nl').value.trim(), expiry:$('nx').value || '', examId:$('nex').value || '', push:!!$('np').checked}), 'নোটিশ বদলানো হয়েছে')) { log('নোটিশ সম্পাদনা'); S.ne = null; render(); } return; }
     case 'deln': if (!ask('n' + v)) return; await run(deleteDoc(doc(db, 'notices', v)), 'নোটিশ মুছে গেছে'); return;
     case 'savec': if (await run(setDoc(doc(db, 'config', 'app'), {ver:$('cv').value.trim(), minVer:$('cmv').value.trim(), maintMsg:$('cmm').value.trim(), storeUrl:$('csu').value.trim(), shareMsg:$('csm').value.trim(), qsyncHours:Math.max(0, parseInt($('cqs').value, 10) || 0), freePractice:Math.max(0, parseInt($('cfp').value, 10) || 0), freeExam:Math.max(0, parseInt($('cfe').value, 10) || 0), freeQb:Math.max(0, parseInt($('cfq').value, 10) || 0), tgUrl:$('ctg').value.trim(), waChannelUrl:$('cwc').value.trim(), community:$('ccm').value.trim(), support:$('cs').value.trim(), phone:$('cph').value.trim(), whatsapp:$('cwa').value.trim(), facebook:$('cfb').value.trim()}, {merge:true}), 'সেভ হয়েছে')) log('অ্যাপের তথ্য আপডেট হয়েছে'); return;
-    case 'copyjson': { try { await navigator.clipboard.writeText(EXAMPLE_JSON_FULL); toast('নমুনা কপি হয়েছে'); } catch(e) { const el = document.getElementById('exjson'); if (el) { const r = document.createRange(); r.selectNodeContents(el); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(r); } toast('লেখাটি বাছা হয়েছে, কপি করে নিন'); } return; }
+    case 'copyex': { const sm = SAMPLES.find(x => x.k === v); const txt = v === 'csv' ? CSV_HEAD : (sm ? sm.text : ''); try { await navigator.clipboard.writeText(txt); toast('কপি হয়েছে'); } catch(e) { const el = document.getElementById('exs_' + v); if (el) { const r = document.createRange(); r.selectNodeContents(el); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(r); } toast('লেখাটি বাছা হয়েছে, কপি করে নিন'); } return; }
     case 'copyrules': { const t = $('rulebox'); try { await navigator.clipboard.writeText(t.value); toast('কপি হয়েছে'); } catch(e) { t.select(); toast('লেখাটি বাছা হয়েছে, কপি করে নিন'); } return; }
   }
 });
