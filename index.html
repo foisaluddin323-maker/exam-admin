@@ -199,6 +199,8 @@ details summary{min-height:36px;display:flex;align-items:center}
 #mchips button:active{transform:scale(.96)}
 #mhide{margin-left:auto;background:none!important;border:0!important;color:var(--muted)!important}
 body.mopen{padding-bottom:230px}
+.nbd{position:absolute;top:2px;right:6px;min-width:18px;height:18px;border-radius:99px;background:#dc2626;color:#fff;font-size:11px;line-height:18px;text-align:center;padding:0 5px}
+#mob button,#side button{position:relative}
 </style>
 </head>
 <body>
@@ -283,7 +285,7 @@ const DEFAULT_STRUCT = {
   'উচ্চতর গণিত ২য় পত্র':['১ম: বাস্তব সংখ্যা ও অসমতা','২য়: যোগাশ্রয়ী প্রোগ্রাম','৩য়: জটিল সংখ্যা','৪র্থ: বহুপদী ও বহুপদী সমীকরণ','৫ম: দ্বিপদী বিস্তৃতি','৬ষ্ঠ: কণিক','৭ম: বিপরীত ত্রিকোণমিতিক ফাংশন ও সমীকরণ','৮ম: স্থিতিবিদ্যা','৯ম: সমতলে বস্তুকণার গতি','১০ম: বিস্তার পরিমাপ ও সম্ভাবনা']
 };
 const DEFAULT_MISSIONS = [{t:'দৈনিক ১০টি MCQ সমাধান',xp:50,on:true},{t:'একটি পূর্ণাঙ্গ মডেল টেস্ট',xp:100,on:true},{t:'১টি সৃজনশীল (CQ) অনুশীলন',xp:60,on:true},{t:'ভুল উত্তর রিভিশন টেস্ট',xp:40,on:true}];
-const DEFAULT_APP = {reportOn:true,reportPerDay:2,reportGuest:false,reportVerifiedOnly:true,masterOff:[],maint:false,force:false,reg:true,board:true,secureScreen:true,ver:'',minVer:'',support:'',phone:'',whatsapp:'',facebook:'',maintMsg:'',storeUrl:'',shareMsg:'',limitOn:false,adsOn:false,freePractice:3,freeExam:3,freeQb:3,qsyncHours:0,tgUrl:'',waChannelUrl:'',community:'',feat:{}};
+const DEFAULT_APP = {aiPerDay:5,aiModel:'gemini-2.5-flash',reportOn:true,reportPerDay:2,reportGuest:false,reportVerifiedOnly:true,masterOff:[],maint:false,force:false,reg:true,board:true,secureScreen:true,ver:'',minVer:'',support:'',phone:'',whatsapp:'',facebook:'',maintMsg:'',storeUrl:'',shareMsg:'',limitOn:false,adsOn:false,freePractice:3,freeExam:3,freeQb:3,qsyncHours:0,tgUrl:'',waChannelUrl:'',community:'',feat:{}};
 const SEC_ITEMS = ['Firestore রুল: শুধু অ্যাডমিন লিখতে পারবে','Firebase Auth-এ শুধু Email/Password চালু','রুলে অ্যাডমিন UID বসানো','App Check চালু করা','নিয়মিত ব্যাকআপ এক্সপোর্ট'];
 const BOARDS = ['সম্মিলিত বোর্ড','ঢাকা','চট্টগ্রাম','রাজশাহী','কুমিল্লা','যশোর','বরিশাল','সিলেট','দিনাজপুর','ময়মনসিংহ','মাদ্রাসা','কারিগরি'];
 const ABBR = {'ঢাকা':'ঢা. বো.','রাজশাহী':'রা. বো.','কুমিল্লা':'কু. বো.','যশোর':'য. বো.','চট্টগ্রাম':'চ. বো.','বরিশাল':'ব. বো.','সিলেট':'সি. বো.','দিনাজপুর':'দি. বো.','ময়মনসিংহ':'ম. বো.','মাদ্রাসা':'মা. বো.','কারিগরি':'কা. বো.','সম্মিলিত বোর্ড':'সম্মি. বো.'};
@@ -1325,8 +1327,8 @@ function vUserList(){
 }
 function vReport(){
   const f = S.rf, l = R.filter(r => f === 'সব' || (f === 'খোলা') === ((r.status || 'খোলা') === 'খোলা'));
-  return `<div class="sec"><div><h1>ভুল রিপোর্ট</h1><p class="sub">ইউজাররা প্রশ্নে ভুল পেলে এখানে আসে · খোলা ${bn(R.filter(r => (r.status || 'খোলা') === 'খোলা').length)}টি</p></div></div>` + seg('rf', [['খোলা','খোলা'],['সমাধান','সমাধান হয়েছে'],['সব','সব']], f) +
-  (l.length ? `<div class="grid">${l.map(r => { const st = r.status || 'খোলা', q = (r.qid && byId(Q, r.qid)) || Q.filter(x => x.question === (r.question || r.q))[0]; return `<div class="card"><div class="t">${esc(r.question || r.q || (q && q.question) || '')}</div><div class="s">কারণ: ${esc(r.reason || r.why || '—')}</div><div class="s">জানিয়েছে: ${esc(r.by || r.userName || '—')} · ${esc(fmtDate(r.at || r.createdAt))} · ${st === 'খোলা' ? '<span class="pill bad">খোলা</span>' : `<span class="pill good">${esc(st)}</span>`}</div>${S.rprev === r.id && q ? qPrev(q) : ''}<div class="btns" style="margin-top:10px">${q ? `<button class="btn sm" data-a="fixr" data-v="${q.id}">প্রশ্ন এডিট করুন</button><button class="btn sm ghost" data-a="rprev" data-v="${r.id}">${S.rprev === r.id ? 'প্রিভিউ বন্ধ' : 'প্রিভিউ'}</button>` : ''}${st === 'খোলা' ? `<button class="btn sm good" data-a="rsolve" data-v="${r.id}">সমাধান হয়েছে</button>` : `<button class="btn sm ghost" data-a="ropen" data-v="${r.id}">আবার খুলুন</button>`}<button class="btn sm ghost" data-a="rdrop" data-v="${r.id}">বাতিল</button></div></div>`; }).join('')}</div>` : '<div class="card"><div class="empty">কোনো রিপোর্ট নেই</div></div>');
+  return `<div class="sec"><div><h1>ভুল রিপোর্ট</h1><p class="sub">ইউজাররা প্রশ্নে ভুল পেলে এখানে আসে · খোলা ${bn(R.filter(r => (r.status || 'খোলা') === 'খোলা').length)}টি</p></div></div>` + seg('rf', [['খোলা','খোলা'],['সমাধান','সমাধান হয়েছে'],['সব','সব']], f) + `<div class="btns" style="margin-bottom:10px">${delBtn('rclear', 'rclear', 'x', 'সমাধান হওয়া সব মুছুন')}</div>` +
+  (l.length ? `<div class="grid">${l.map(r => { const st = r.status || 'খোলা', q = (r.qid && byId(Q, r.qid)) || Q.filter(x => x.question === (r.question || r.q))[0]; return `<div class="card"><div class="t">${esc(r.question || r.q || (q && q.question) || '')}</div><div class="s">কারণ: ${esc(r.reason || r.why || '—')}</div><div class="s">জানিয়েছে: ${esc(r.by || r.userName || '—')} · ${esc(fmtDate(r.at || r.createdAt))} · ${st === 'খোলা' ? '<span class="pill bad">খোলা</span>' : `<span class="pill good">${esc(st)}</span>`}</div>${S.rprev === r.id && q ? qPrev(q) : ''}<div class="btns" style="margin-top:10px">${q ? `<button class="btn sm" data-a="fixr" data-v="${q.id}">প্রশ্ন এডিট করুন</button><button class="btn sm ghost" data-a="rprev" data-v="${r.id}">${S.rprev === r.id ? 'প্রিভিউ বন্ধ' : 'প্রিভিউ'}</button>` : ''}${st === 'খোলা' ? `<button class="btn sm good" data-a="rsolve" data-v="${r.id}">সমাধান হয়েছে</button>` : `<button class="btn sm ghost" data-a="ropen" data-v="${r.id}">আবার খুলুন</button>`}${delBtn('r' + r.id, 'rdrop', r.id)}</div></div>`; }).join('')}</div>` : '<div class="card"><div class="empty">কোনো রিপোর্ট নেই</div></div>');
 }
 function vNotice(){
   const ne = S.ne ? N.find(x => x.id === S.ne) : null, nv = k => ne ? (ne[k] == null ? '' : ne[k]) : '';
@@ -1358,6 +1360,11 @@ function vCtl(){
   <label for="crp">দিনে কয়টা রিপোর্ট (প্রতি ইউজার)</label><input id="crp" type="number" min="0" value="${esc(c.reportPerDay != null ? c.reportPerDay : 2)}">
   <div class="s" style="margin:4px 0 8px">কোনো একজনকে আলাদা সীমা দিতে: ইউজার → খুলুন → "রিপোর্ট সীমা"।</div>
   <div style="margin-top:8px"><button class="btn" data-a="saverp">সেভ করুন</button></div></div>
+  <div class="card" style="margin-top:12px"><h2>AI শিক্ষক</h2><p class="sub">প্রশ্নের নিচে "AI-কে জিজ্ঞেস করুন" ও AI সংশয় সমাধান। চালু/বন্ধ করতে ফিচার তালিকার "AI" সুইচ ব্যবহার করুন। AI ফ্রি সীমার মধ্যে চলে, তাই দৈনিক সীমা কম রাখুন।</p>
+  <label for="caipd">দিনে কয়বার AI ব্যবহার করতে পারবে (প্রতি ইউজার)</label><input id="caipd" type="number" min="0" value="${esc(c.aiPerDay != null ? c.aiPerDay : 5)}">
+  <label for="caim">AI মডেলের নাম</label><input id="caim" value="${esc(c.aiModel || 'gemini-2.5-flash')}" placeholder="gemini-2.5-flash">
+  <div class="s" style="margin:4px 0 8px">মডেল বন্ধ হয়ে গেলে নতুন নাম এখানে দিলেই হবে, নতুন অ্যাপ বানাতে হবে না।</div>
+  <div style="margin-top:8px"><button class="btn" data-a="saveai">সেভ করুন</button></div></div>
   <div class="card" style="margin-top:12px"><h2>ছবি আপলোড সেটিং (Cloudinary)</h2><p class="sub">প্রশ্নের ফর্মে "ছবি আপলোড" বাটন কাজ করার জন্য। cloudinary.com-এ ফ্রি একাউন্ট খুলে Cloud name আর Unsigned Upload preset দিন। এটা শুধু এই ফোনের ব্রাউজারে সেভ থাকে, গোপন কিছু নয়।</p>
   <div class="two"><div><label for="cdn">Cloud name</label><input id="cdn" value="${esc(cldGet().cloud || '')}" placeholder="যেমন dxyz123"></div><div><label for="cdp">Upload preset</label><input id="cdp" value="${esc(cldGet().preset || '')}" placeholder="যেমন exam_master"></div></div>
   <div style="margin-top:12px"><button class="btn" data-a="cldsave">সেভ করুন</button> <span class="s">${cldGet().cloud && cldGet().preset ? 'সেট করা আছে ✓' : 'এখনও সেট করা হয়নি'}</span></div></div>
@@ -1376,13 +1383,14 @@ function vBackup(){
   <div class="card" style="margin-top:12px"><h2>ছবির লিংক কীভাবে দেবেন</h2><div class="msg"><b>সহজ উপায়:</b> প্রশ্নের ফর্মে "ছবি আপলোড" বাটন চাপুন, ফোন থেকে ছবি বেছে নিন, লিংক নিজে বসে যাবে (আগে সেটিংস → অ্যাপ কন্ট্রোলে Cloudinary সেট করতে হবে)।<br>অন্য উপায়: ১) GitHub-এ আপনার রিপোজিটরিতে "images" নামে ফোল্ডার খুলে ছবি আপলোড করুন। ২) ছবি খুলে "Raw" বা "Download" চেপে যে লিংক পাবেন সেটা দিন। github.com/.../blob/... লিংক দিলেও চলবে, ইমপোর্টে নিজে raw লিংকে বদলে যাবে। ৩) প্রশ্নের তালিকায় "প্রিভিউ" চেপে ছবি আসছে কিনা দেখে নিন।</div></div>`;
 }
 
+function openRep(){ return R.filter(r => (r.status || 'খোলা') === 'খোলা').length + UR.filter(r => (r.status || 'খোলা') === 'খোলা').length; }
 function vUrep(){
   const f = S.urf || 'সব', st = r => r.status || 'খোলা';
   const l = UR.filter(r => f === 'সব' || (f === 'খোলা' ? st(r) === 'খোলা' : r.type === f));
   const FL = ['সব', 'খোলা'].concat(['সমস্যা', 'পরামর্শ', 'অভিযোগ', 'অন্যান্য']);
   const cls = x => x === 'খোলা' ? 'bad' : (x === 'সমাধান হয়েছে' ? 'good' : 'warn');
   return `<div class="sec"><div><h1>ইউজার রিপোর্ট</h1><p class="sub">অ্যাপের "রিপোর্ট / মতামত" থেকে আসে · খোলা ${bn(UR.filter(r => st(r) === 'খোলা').length)}টি · মোট ${bn(UR.length)}টি</p></div></div>
-  <div class="btns" style="margin-bottom:10px">${FL.map(x => `<button class="btn sm ${f === x ? '' : 'ghost'}" data-a="urf" data-v="${x}">${x}</button>`).join('')}</div>
+  <div class="btns" style="margin-bottom:10px">${delBtn('urclear', 'urclear', 'x', 'সমাধান হওয়া সব মুছুন')}${FL.map(x => `<button class="btn sm ${f === x ? '' : 'ghost'}" data-a="urf" data-v="${x}">${x}</button>`).join('')}</div>
   ${l.length ? `<div class="grid">${l.map(r => { const t = r.createdAt && r.createdAt.toDate ? r.createdAt.toDate().toLocaleString('bn-BD', {day:'numeric', month:'short', hour:'numeric', minute:'2-digit'}) : '', lim = RL[r.uid];
     return `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><div class="t">${esc(r.name || 'নাম নেই')}${r.isGuest ? ' <span class="pill gray">অতিথি</span>' : ''}</div><span class="pill ${cls(st(r))}">${esc(st(r))}</span></div>
     <div class="s">${esc([r.email, r.type, t].filter(Boolean).join(' · '))}</div>
@@ -1398,8 +1406,9 @@ const V = {home:vHome,q:vQ,av:vAppView,exam:vExam,user:vUser,more:vMore,set:vMor
 
 function navs(){
   const cur = MOREKEYS.indexOf(S.tab) > -1 ? 'set' : S.tab;
-  $('mob').innerHTML = MAIN.map(t => `<button data-a="go" data-v="${t[0]}" aria-current="${cur === t[0]}">${icon(t[2])}<span>${t[1]}</span></button>`).join('');
-  $('side').innerHTML = MAIN.map(t => [t[0], t[1], t[2]]).concat(MORE.map(m => [m[0], m[1], m[2]])).map(t => `<button data-a="go" data-v="${t[0]}" aria-current="${S.tab === t[0]}">${icon(t[2])}<span>${t[1]}</span></button>`).join('');
+  const nb = t => t[0] === 'user' && openRep() ? `<b class="nbd">${bn(openRep())}</b>` : '';
+  $('mob').innerHTML = MAIN.map(t => `<button data-a="go" data-v="${t[0]}" aria-current="${cur === t[0]}">${icon(t[2])}<span>${t[1]}</span>${nb(t)}</button>`).join('');
+  $('side').innerHTML = MAIN.map(t => [t[0], t[1], t[2]]).concat(MORE.map(m => [m[0], m[1], m[2]])).map(t => `<button data-a="go" data-v="${t[0]}" aria-current="${S.tab === t[0]}">${icon(t[2])}<span>${t[1]}</span>${nb(t)}</button>`).join('');
 }
 function render(){
   if (!ME) return;
@@ -1450,7 +1459,7 @@ async function batchDo(ids, fn){ for (let i = 0; i < ids.length; i += 400) { con
 document.addEventListener('click', async ev => {
   const b = ev.target.closest('[data-a]'); if (!b || b.tagName === 'INPUT' || b.tagName === 'SELECT') return;
   const a = b.dataset.a, v = b.dataset.v;
-  if (S.cf && !/^(delq|dele|deln|delc|delm|reset|xdel|qbulkdel|xclear|undoimp|delu|ubulkdel)$/.test(a)) S.cf = null;
+  if (S.cf && !/^(delq|dele|deln|delc|delm|reset|xdel|qbulkdel|xclear|undoimp|delu|ubulkdel|urdel|dels|rdrop|rclear|urclear)$/.test(a)) S.cf = null;
   switch (a) {
     case 'login': return login();
     case 'go': return go(v);
@@ -1636,10 +1645,13 @@ document.addEventListener('click', async ev => {
     case 'urdel': { if (!ask('ur' + v)) return; await run(deleteDoc(doc(db, 'userReports', v)), 'রিপোর্ট মুছে গেছে'); return; }
     case 'urlim': S.useg = 'users'; S.us = v; render(); window.scrollTo(0, 0); toast('ইউজার খুলেছে, নিচে "রিপোর্ট সীমা" ঘর'); return;
     case 'rlsave': { const val = ($('rl_' + v).value || '').trim(); if (val === '') { if (await run(deleteDoc(doc(db, 'reportLimits', v)), 'সাধারণ সীমায় ফিরেছে')) log('রিপোর্ট সীমা সাধারণে ফেরানো: ' + v); } else { const n = Math.max(0, parseInt(val, 10) || 0); if (await run(setDoc(doc(db, 'reportLimits', v), {limit:n}), 'সীমা সেভ হয়েছে')) log('রিপোর্ট সীমা ' + n + ': ' + v); } return; }
+    case 'saveai': if (await run(setDoc(doc(db, 'config', 'app'), {aiPerDay:Math.max(0, parseInt($('caipd').value, 10) || 0), aiModel:($('caim').value || '').trim() || 'gemini-2.5-flash'}, {merge:true}), 'AI সেটিং সেভ হয়েছে')) log('AI সেটিং বদলানো হয়েছে'); return;
     case 'saverp': if (await run(setDoc(doc(db, 'config', 'app'), {reportPerDay:Math.max(0, parseInt($('crp').value, 10) || 0)}, {merge:true}), 'রিপোর্ট সেটিং সেভ হয়েছে')) log('রিপোর্ট বক্স সেটিং বদলানো হয়েছে'); return;
     case 'fixr': S.eq = v; S.qseg = 'form'; S.tab = 'q'; render(); window.scrollTo(0, 0); return;
     case 'rsolve': await run(updateDoc(doc(db, 'reports', v), {status:'সমাধান হয়েছে'}), 'সমাধান হিসেবে চিহ্নিত'); return;
-    case 'rdrop': await run(deleteDoc(doc(db, 'reports', v)), 'রিপোর্ট বাতিল হয়েছে'); return;
+    case 'rdrop': { if (!ask('r' + v)) return; await run(deleteDoc(doc(db, 'reports', v)), 'রিপোর্ট মুছে গেছে'); return; }
+    case 'rclear': { if (!ask('rclear')) return; const ids = R.filter(r => (r.status || 'খোলা') !== 'খোলা').map(r => r.id); if (!ids.length) return toast('সমাধান হওয়া কিছু নেই'); try { await batchDo(ids, (bt, id) => bt.delete(doc(db, 'reports', id))); toast(bn(ids.length) + 'টি মুছে গেছে'); log('সমাধান হওয়া ভুল রিপোর্ট মোছা: ' + ids.length); } catch (e) { toast(errMsg(e)); } return; }
+    case 'urclear': { if (!ask('urclear')) return; const ids = UR.filter(r => (r.status || 'খোলা') === 'সমাধান হয়েছে').map(r => r.id); if (!ids.length) return toast('সমাধান হওয়া কিছু নেই'); try { await batchDo(ids, (bt, id) => bt.delete(doc(db, 'userReports', id))); toast(bn(ids.length) + 'টি মুছে গেছে'); log('সমাধান হওয়া ইউজার রিপোর্ট মোছা: ' + ids.length); } catch (e) { toast(errMsg(e)); } return; }
     case 'sendn': { const nt = $('nt'); if (!nt.value.trim()) return toast('বার্তা লিখুন'); if (await run(addDoc(collection(db, 'notices'), {title:$('ntt').value.trim(), text:nt.value.trim(), audience:$('na').value, kind:$('nk').value, link:$('nl').value.trim(), expiry:$('nx').value || '', active:true, examId:$('nex').value || '', push:!!$('np').checked, at:serverTimestamp()}), 'নোটিশ সেভ হয়েছে')) { log('নোটিশ পাঠানো হয়েছে'); nt.value = ''; $('ntt').value = ''; $('nl').value = ''; $('np').checked = false; $('nex').value = ''; render(); } return; }
     case 'delu': { if (!ask('du' + v)) return; const u = byId(U, v); if (await run(deleteDoc(doc(db, 'users', v)), 'ইউজার মুছে গেছে')) { try { await deleteDoc(doc(db, 'leaderboardStats', v)); } catch (e) {} log((u ? userName(u) : v) + ' ইউজার মুছে ফেলা হয়েছে'); } return; }
     case 'edn': S.ne = v; render(); window.scrollTo(0, 0); return;
