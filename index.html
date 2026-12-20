@@ -310,6 +310,11 @@ match /userReports/{id} {
   allow create: if request.auth != null && request.resource.data.uid == request.auth.uid && request.resource.data.text is string && request.resource.data.text.size() <= 500;
   allow read, update, delete: if request.auth != null && request.auth.uid in ${JSON.stringify(ADMIN_UIDS)};
 }
+match /appHealth/{id} {
+  allow create: if request.auth != null && request.resource.data.keys().hasOnly(['area','msg','ver','day','count','lastAt','status']) && request.resource.data.count == 1 && request.resource.data.area is string && request.resource.data.msg is string && request.resource.data.msg.size() <= 240;
+  allow update: if request.auth != null && ((request.resource.data.diff(resource.data).affectedKeys().hasOnly(['count','lastAt']) && request.resource.data.count == resource.data.count + 1) || request.auth.uid in ${JSON.stringify(ADMIN_UIDS)});
+  allow read, delete: if request.auth != null && request.auth.uid in ${JSON.stringify(ADMIN_UIDS)};
+}
 match /reportLimits/{uid} {
   allow read: if request.auth != null && (request.auth.uid == uid || request.auth.uid in ${JSON.stringify(ADMIN_UIDS)});
   allow write: if request.auth != null && request.auth.uid in ${JSON.stringify(ADMIN_UIDS)};
@@ -328,7 +333,7 @@ match /audit/{id} {
 
 /* ---------- state ---------- */
 const S = {tab:'home',avA:null,avS:null,avC:null,avE:null,useg:'users',qseg:'folder',ftab:0,fpath:[],fback:false,qsess:'সব',qunit:'সব',eseg:'list',iseg:'list',qf:'',qsub:'সব',qst:'সব',qbank:'সব',qboard:'সব',qyear:'সব',cvt:30,qlimit:50,eq:null,exq:null,cf:null,us:null,uq:'',ufil:'সব',sSub:'ICT',xasub:null,xainst:null,rx:null,imp:null,ximp:null,qch:'সব',qflag:'সব',qsort:'নতুন',sel:{},qprev:null,impAll:false,impReport:null,fileInfo:null,ulimit:50,usort:'নতুন',rf:'খোলা',rprev:null,eedit:null,look:{theme:'soft',size:'17'}};
-let UR = [], RL = {}, Q = [], E = [], U = [], R = [], N = [], AUD = [], SUB = [], LBS = [], unsubs = [];
+let AH = [], UR = [], RL = {}, Q = [], E = [], U = [], R = [], N = [], AUD = [], SUB = [], LBS = [], unsubs = [];
 let CFG = {app:{...DEFAULT_APP}, struct:DEFAULT_STRUCT, missions:DEFAULT_MISSIONS, sec:{}};
 const perm = {};
 let ME = null;
@@ -623,6 +628,7 @@ function listen(){
   onCol('exams', d => { E = d.map(en).sort((a,b) => (b.createdAt && b.createdAt.seconds || 0) - (a.createdAt && a.createdAt.seconds || 0)); });
   onCol('users', d => { U = d; });
   onCol('reports', d => { R = d; });
+  onCol('appHealth', d => { AH = d.sort((a, b) => (b.lastAt && b.lastAt.seconds || 0) - (a.lastAt && a.lastAt.seconds || 0)); });
   onCol('userReports', d => { UR = d.sort((a, b) => (b.createdAt && b.createdAt.seconds || 0) - (a.createdAt && a.createdAt.seconds || 0)); });
   onCol('reportLimits', d => { RL = {}; d.forEach(x => { RL[x.id] = x.limit; }); });
   onCol('submissions', d => { SUB = d; });
@@ -667,7 +673,7 @@ const MORE = [
  ['logout','লগআউট','out','এই ডিভাইস থেকে বের হন']];
 const MOREKEYS = MORE.map(m => m[0]);
 const SETG = [['কনটেন্ট',['struct','mission','notice']],['অ্যাপ ও নিরাপত্তা',['ctl','admins','backup']],['অন্যান্য',['audit','look','logout']]];
-const USEG = [['users','ইউজার'],['res','ফলাফল'],['rank','মেধা তালিকা'],['report','ভুল রিপোর্ট'],['urep','ইউজার রিপোর্ট']];
+const USEG = [['users','ইউজার'],['res','ফলাফল'],['rank','মেধা তালিকা'],['report','ভুল রিপোর্ট'],['urep','ইউজার রিপোর্ট'],['health','অ্যাপের অবস্থা']];
 
 /* ---------- পেজ ---------- */
 const stat = (l, n, d, a, v) => `<div class="card stat${a ? ' link' : ''}"${a ? ` data-a="${a}" data-v="${esc(v || '')}" role="button" tabindex="0"` : ''}><div class="l">${l}</div><div class="n">${n}</div><div class="d">${d}${a ? ' ›' : ''}</div></div>`;
@@ -1385,7 +1391,20 @@ function vBackup(){
   <div class="card" style="margin-top:12px"><h2>ছবির লিংক কীভাবে দেবেন</h2><div class="msg"><b>সহজ উপায়:</b> প্রশ্নের ফর্মে "ছবি আপলোড" বাটন চাপুন, ফোন থেকে ছবি বেছে নিন, লিংক নিজে বসে যাবে (আগে সেটিংস → অ্যাপ কন্ট্রোলে Cloudinary সেট করতে হবে)।<br>অন্য উপায়: ১) GitHub-এ আপনার রিপোজিটরিতে "images" নামে ফোল্ডার খুলে ছবি আপলোড করুন। ২) ছবি খুলে "Raw" বা "Download" চেপে যে লিংক পাবেন সেটা দিন। github.com/.../blob/... লিংক দিলেও চলবে, ইমপোর্টে নিজে raw লিংকে বদলে যাবে। ৩) প্রশ্নের তালিকায় "প্রিভিউ" চেপে ছবি আসছে কিনা দেখে নিন।</div></div>`;
 }
 
-function openRep(){ return R.filter(r => (r.status || 'খোলা') === 'খোলা').length + UR.filter(r => (r.status || 'খোলা') === 'খোলা').length; }
+function ahOpen(){ const lim = Date.now() / 1000 - 3 * 86400; return AH.filter(r => (r.status || 'খোলা') === 'খোলা' && ((r.lastAt && r.lastAt.seconds) || 0) > lim); }
+function openRep(){ return ahOpen().length + R.filter(r => (r.status || 'খোলা') === 'খোলা').length + UR.filter(r => (r.status || 'খোলা') === 'খোলা').length; }
+function vHealth(){
+  const AREAS = [['ai', '🤖 AI শিক্ষক / চ্যাট'], ['questions', '📚 প্রশ্ন লোড'], ['auth', '🔐 লগইন'], ['crash', '💥 অ্যাপ ক্র্যাশ']];
+  const open = ahOpen(), known = AREAS.map(a => a[0]);
+  const card = (key, title, list) => {
+    const l = list || open.filter(r => r.area === key);
+    const bad = l.length > 0;
+    return `<div class="card"><div class="row"><b>${title}</b><span class="pill ${bad ? 'bad' : 'good'}">${bad ? 'সমস্যা' : 'ঠিক আছে'}</span></div>` + (bad ? l.map(r => `<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--bd)"><div>${esc(r.msg || '')}</div><div class="s">${bn(r.count || 1)} বার · ভার্সন ${esc(r.ver || '')} · ${agoBn(r.lastAt && r.lastAt.seconds)}</div><div class="btns" style="margin-top:6px"><button class="btn sm good" data-a="ahst" data-v="${r.id}">সমাধান হয়েছে</button>${delBtn('ah' + r.id, 'ahdel', r.id)}</div></div>`).join('') : '<div class="s" style="margin-top:4px">গত ৩ দিনে কোনো সমস্যা আসেনি।</div>') + '</div>';
+  };
+  const other = open.filter(r => !known.includes(r.area));
+  const done = AH.filter(r => r.status === 'সমাধান হয়েছে').length;
+  return `<div class="card"><h2>অ্যাপের অবস্থা</h2><p class="sub">ইউজারদের ফোন নিজে থেকে সমস্যা জানায় (নাম, ইমেইল বা ফোন ছাড়া)। গত ৩ দিনের খোলা সমস্যা এখানে দেখাচ্ছে।</p>` + (done ? `<div class="btns">${delBtn('ahclear', 'ahclear', 'x', 'সমাধান হওয়া সব মুছুন (' + bn(done) + ')')}</div>` : '') + '</div>' + AREAS.map(a => card(a[0], a[1])).join('') + (other.length ? card('other', 'অন্যান্য', other) : '') + (AH.length ? '' : '<p class="msg">কিছু না এলে Firestore রুলে <b>appHealth</b> ব্লক Publish করা হয়েছে কিনা দেখুন (অ্যাডমিন → নিরাপত্তা)।</p>');
+}
 function vUrep(){
   const f = S.urf || 'সব', st = r => r.status || 'খোলা';
   const l = UR.filter(r => f === 'সব' || (f === 'খোলা' ? st(r) === 'খোলা' : r.type === f));
@@ -1401,7 +1420,7 @@ function vUrep(){
     <div class="btns" style="margin-top:8px">${st(r) === 'খোলা' ? `<button class="btn sm ghost" data-a="urst" data-v="${r.id}:দেখা হয়েছে">দেখা হয়েছে</button>` : ''}${st(r) !== 'সমাধান হয়েছে' ? `<button class="btn sm good" data-a="urst" data-v="${r.id}:সমাধান হয়েছে">সমাধান হয়েছে</button>` : `<button class="btn sm ghost" data-a="urst" data-v="${r.id}:খোলা">আবার খুলুন</button>`}<button class="btn sm ghost" data-a="urlim" data-v="${r.uid}">সীমা বদলান</button>${delBtn('ur' + r.id, 'urdel', r.id)}</div></div>`; }).join('')}</div>` : `<div class="card"><div class="empty">${UR.length ? 'এই ফিল্টারে কিছু নেই।' : 'এখনো কোনো রিপোর্ট আসেনি।'}</div>${UR.length ? '' : '<p class="msg">না এলে Firestore রুলে <b>userReports</b> ও <b>reportLimits</b> ব্লক Publish করা হয়েছে কিনা দেখুন (অ্যাডমিন → নিরাপত্তা)।</p>'}</div>`}`;
 }
 function vUser(){
-  const f = {users:vUserList, res:vRes, rank:vRank, report:vReport, urep:vUrep}[S.useg] || vUserList;
+  const f = {users:vUserList, res:vRes, rank:vRank, report:vReport, urep:vUrep, health:vHealth}[S.useg] || vUserList;
   return seg('useg', USEG, S.useg) + f();
 }
 const V = {home:vHome,q:vQ,av:vAppView,exam:vExam,user:vUser,more:vMore,set:vMore,rank:vRank,res:vRes,mission:vMission,struct:vStruct,report:vReport,notice:vNotice,admins:vAdmins,audit:vAudit,ctl:vCtl,look:vLook,backup:vBackup};
@@ -1461,7 +1480,7 @@ async function batchDo(ids, fn){ for (let i = 0; i < ids.length; i += 400) { con
 document.addEventListener('click', async ev => {
   const b = ev.target.closest('[data-a]'); if (!b || b.tagName === 'INPUT' || b.tagName === 'SELECT') return;
   const a = b.dataset.a, v = b.dataset.v;
-  if (S.cf && !/^(delq|dele|deln|delc|delm|reset|xdel|qbulkdel|xclear|undoimp|delu|ubulkdel|urdel|dels|rdrop|rclear|urclear)$/.test(a)) S.cf = null;
+  if (S.cf && !/^(delq|dele|deln|delc|delm|reset|xdel|qbulkdel|xclear|undoimp|delu|ubulkdel|urdel|dels|rdrop|rclear|urclear|ahdel|ahclear)$/.test(a)) S.cf = null;
   switch (a) {
     case 'login': return login();
     case 'go': return go(v);
@@ -1643,6 +1662,9 @@ document.addEventListener('click', async ev => {
       Object.keys(d).forEach(k => { if (!d[k]) delete d[k]; }); if (!Object.keys(d).length) return toast('কিছু লিখুন');
       if (await run(updateDoc(doc(db, 'users', v), d), 'ইউজারের তথ্য সেভ হয়েছে')) { log('ইউজারের তথ্য বদলানো: ' + (d.name || v)); S.ued = null; } return; }
     case 'urf': S.urf = v; render(); return;
+    case 'ahst': await run(updateDoc(doc(db, 'appHealth', v), {status:'সমাধান হয়েছে'}), 'সমাধান হয়েছে'); return;
+    case 'ahdel': { if (!ask('ah' + v)) return; await run(deleteDoc(doc(db, 'appHealth', v)), 'মুছে গেছে'); return; }
+    case 'ahclear': { if (!ask('ahclear')) return; const ids = AH.filter(r => r.status === 'সমাধান হয়েছে').map(r => r.id); if (!ids.length) return toast('সমাধান হওয়া কিছু নেই'); try { await batchDo(ids, (bt, id) => bt.delete(doc(db, 'appHealth', id))); toast(bn(ids.length) + 'টি মুছে গেছে'); } catch (e) { toast(errMsg(e)); } return; }
     case 'urst': { const i = v.lastIndexOf(':'); await run(updateDoc(doc(db, 'userReports', v.slice(0, i)), {status:v.slice(i + 1)}), 'অবস্থা বদলেছে'); return; }
     case 'urdel': { if (!ask('ur' + v)) return; await run(deleteDoc(doc(db, 'userReports', v)), 'রিপোর্ট মুছে গেছে'); return; }
     case 'urlim': S.useg = 'users'; S.us = v; render(); window.scrollTo(0, 0); toast('ইউজার খুলেছে, নিচে "রিপোর্ট সীমা" ঘর'); return;
