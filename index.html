@@ -201,6 +201,28 @@ details summary{min-height:36px;display:flex;align-items:center}
 body.mopen{padding-bottom:230px}
 .nbd{position:absolute;top:2px;right:6px;min-width:18px;height:18px;border-radius:99px;background:#dc2626;color:#fff;font-size:11px;line-height:18px;text-align:center;padding:0 5px}
 #mob button,#side button{position:relative}
+
+/* ---- নতুন সাজ (ফিচার অপরিবর্তিত) ---- */
+.card{border-radius:20px;box-shadow:0 1px 2px rgba(10,23,20,.05),0 6px 18px rgba(10,23,20,.04)}
+.card>h2{font-size:1.05em;color:var(--accent);margin-bottom:4px}
+.sec h1{font-size:1.6em}
+.btn{border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.btn.ghost{box-shadow:none}
+.stat .n{font-size:1.9em}
+.stat{border-radius:20px}
+.sw{width:56px;height:32px}.sw i::after{width:26px;height:26px;box-shadow:0 1px 3px rgba(0,0,0,.3)}.sw input:checked+i::after{transform:translateX(24px)}
+.sw i{opacity:.35}
+.mob button{font-weight:500;font-size:.72em}
+.mob button[aria-current="true"]{box-shadow:inset 0 0 0 1px var(--accent-soft)}
+.hero{background:linear-gradient(135deg,var(--accent),#0b4f4a);color:#fff;border-radius:22px;padding:18px;margin-bottom:12px}
+.hero small{opacity:.88;display:block}.hero b{display:block;font-family:var(--f-display);font-size:2.3em;line-height:1.2}
+.hero .hr{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;font-size:.9em}
+.hero .hr span{background:rgba(255,255,255,.16);border-radius:99px;padding:2px 12px}
+.csum{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.csum div{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:10px;text-align:center}
+.csum b{display:block;font-family:var(--f-display);font-size:1.5em}.csum span{font-size:.8em;color:var(--muted)}
+.row .t .pill{margin-left:8px;vertical-align:middle}
+.alert{border-radius:14px}
 </style>
 </head>
 <body>
@@ -1128,6 +1150,7 @@ function vHome(){
   const sub = BANKS.map(b => { const l = Q.filter(q => q.bank === b); return [b, l.length, l.filter(q => q.status === 'প্রকাশিত').length, l.filter(q => q.status === 'খসড়া').length]; });
   const sw2 = (on, y, n) => `<span class="pill ${on ? 'bad' : 'good'}">${on ? y : n}</span>`;
   return `<div class="sec"><div><h1>হোম</h1><p class="sub">অ্যাপের অবস্থা এক নজরে</p></div></div>
+  <div class="hero"><small>মোট প্রশ্ন</small><b>${bn(Q.length)}</b><div class="hr"><span>প্রকাশিত ${bn(pub)}</span><span>খসড়া ${bn(dr)}</span><span>পরীক্ষা চালু ${bn(live)}</span></div></div>
   <div class="grid stats">${stat('মোট ইউজার', bn(U.length), 'এই সপ্তাহে নতুন ' + bn(newU), 'ugo', 'সব')}${stat('এখন সক্রিয়', bn(U.filter(u => tsSec(u.lastActiveAt) > now - 600).length), 'গত ১০ মিনিটে', 'ugo', 'এখন সক্রিয়')}${stat('আজ সক্রিয়', bn(U.filter(u => tsSec(u.lastActiveAt) > now - 86400).length), 'গত ২৪ ঘণ্টায়', 'ugo', 'আজ সক্রিয়')}${stat('অতিথি', bn(U.filter(u => u.isGuest).length), 'গেস্ট ব্যবহারকারী', 'ugo', 'অতিথি')}${stat('প্রশ্ন', bn(Q.length), 'প্রকাশিত ' + bn(pub) + ' · খসড়া ' + bn(dr), 'go', 'q')}${stat('চালু পরীক্ষা', bn(live), bn(E.length) + 'টির মধ্যে', 'go', 'exam')}${stat('ভুল রিপোর্ট', bn(openR), 'খোলা', 'go', 'report')}${stat('ব্লক করা', bn(U.filter(u => u.blocked).length), 'ইউজার', 'ugo', 'ব্লক')}</div>
   <div class="homebtns"><button class="btn" data-a="newq">＋ নতুন প্রশ্ন যোগ করুন</button><button class="btn ghost" data-a="newe">＋ নতুন পরীক্ষা বানান</button><button class="btn ghost" data-a="bulkq">⇪ Excel/CSV থেকে প্রশ্ন ইমপোর্ট</button></div>
   <div class="card" style="margin-top:12px"><h2>করণীয়</h2>${todo || '<div class="empty">এখন কোনো করণীয় নেই</div>'}</div>
@@ -1344,9 +1367,9 @@ function vNotice(){
   <div class="card"><h2>আগের নোটিশ</h2>${L2.length ? L2.map(n => `<div class="row"><div><div class="t">${n.title ? '<b>' + esc(n.title) + '</b> · ' : ''}${esc(n.text)}</div><div class="s">${esc(n.kind || '')} · ${esc(n.audience || '')} · ${esc(fmtDate(n.at))}${n.expiry ? ' · শেষ ' + esc(n.expiry) : ''}${n.link ? ' · লিংক আছে' : ''}${n.push ? ' · 🔔 শব্দসহ' : ''}${n.examId ? ' · পরীক্ষা যুক্ত' : ''}</div></div><div style="display:flex;gap:8px;align-items:center"><button class="btn sm" data-a="edn" data-v="${n.id}">সম্পাদনা</button>${sw(`data-a="ntog" data-v="${n.id}"`, n.active !== false, 'চালু বা বন্ধ')}${delBtn('n' + n.id, 'deln', n.id)}</div></div>`).join('') : '<div class="empty">কোনো নোটিশ নেই</div>'}</div></div>`;
 }
 function vCtl(){
-  const c = CFG.app, r = (k, t, s) => `<div class="row"><div><div class="t">${t}</div><div class="s">${s}</div></div>${sw(`data-a="ctl" data-v="${k}"`, c[k], t)}</div>`;
-  return `<div class="sec"><div><h1>অ্যাপ কন্ট্রোল</h1><p class="sub">অ্যাপ এই সেটিং দেখে চলবে</p></div></div><div class="cols2"><div class="card"><h2>অ্যাপের অবস্থা</h2>${r('maint','মেইনটেন্যান্স মোড','চালু করলে ইউজাররা অ্যাপ খুলতে পারবে না')}${r('force','জোর করে আপডেট','পুরোনো ভার্সনে অ্যাপ বন্ধ হবে')}${r('reg','নতুন রেজিস্ট্রেশন','বন্ধ করলে নতুন কেউ অ্যাকাউন্ট খুলতে পারবে না')}${r('board','মেধা তালিকা দেখানো','বন্ধ করলে অ্যাপে তালিকা লুকানো থাকবে')}${r('limitOn','দৈনিক ফ্রি সীমা','চালু করলে অনুশীলন, পরীক্ষা ও প্রশ্নব্যাংক দিনে নির্দিষ্ট বার ফ্রি। বন্ধ থাকলে সব ফ্রি')}${r('adsOn','বিজ্ঞাপন দেখে আনলক (শীঘ্রই)','এখনো অ্যাপে বিজ্ঞাপন যোগ হয়নি। আপাতত এটা কাজ করে না')}${r('secureScreen','স্ক্রিনশট ও স্ক্রিন রেকর্ড বন্ধ রাখা','চালু থাকলে ছাত্ররা স্ক্রিনশট বা রেকর্ড করতে পারবে না। নির্দিষ্ট ছাত্রকে ইউজার পাতা থেকে আলাদা অনুমতি দেওয়া যায়')}</div>
-  <div class="card"><h2>ফিচার চালু/বন্ধ</h2>${FEATS.map(f => `<div class="row"><div class="t">${f[1]}</div>${sw(`data-a="feat" data-v="${f[0]}"`, c.feat[f[0]] !== false, f[1])}</div>`).join('')}</div></div>
+  const c = CFG.app, pl = on => `<span class="pill ${on ? 'good' : 'gray'}">${on ? 'চালু' : 'বন্ধ'}</span>`, r = (k, t, s) => `<div class="row"><div><div class="t">${t}${pl(c[k])}</div><div class="s">${s}</div></div>${sw(`data-a="ctl" data-v="${k}"`, c[k], t)}</div>`;
+  return `<div class="sec"><div><h1>অ্যাপ কন্ট্রোল</h1><p class="sub">অ্যাপ এই সেটিং দেখে চলবে</p></div></div><div class="csum"><div><b>${bn(FEATS.filter(f => c.feat[f[0]] !== false).length)}</b><span>ফিচার চালু</span></div><div><b>${bn(FEATS.filter(f => c.feat[f[0]] === false).length)}</b><span>ফিচার বন্ধ</span></div><div><b>${c.maint ? '⚠' : '✓'}</b><span>${c.maint ? 'মেইনটেন্যান্স চালু' : 'অ্যাপ স্বাভাবিক'}</span></div></div><div class="cols2"><div class="card"><h2>অ্যাপের অবস্থা</h2>${r('maint','মেইনটেন্যান্স মোড','চালু করলে ইউজাররা অ্যাপ খুলতে পারবে না')}${r('force','জোর করে আপডেট','পুরোনো ভার্সনে অ্যাপ বন্ধ হবে')}${r('reg','নতুন রেজিস্ট্রেশন','বন্ধ করলে নতুন কেউ অ্যাকাউন্ট খুলতে পারবে না')}${r('board','মেধা তালিকা দেখানো','বন্ধ করলে অ্যাপে তালিকা লুকানো থাকবে')}${r('limitOn','দৈনিক ফ্রি সীমা','চালু করলে অনুশীলন, পরীক্ষা ও প্রশ্নব্যাংক দিনে নির্দিষ্ট বার ফ্রি। বন্ধ থাকলে সব ফ্রি')}${r('adsOn','বিজ্ঞাপন দেখে আনলক (শীঘ্রই)','এখনো অ্যাপে বিজ্ঞাপন যোগ হয়নি। আপাতত এটা কাজ করে না')}${r('secureScreen','স্ক্রিনশট ও স্ক্রিন রেকর্ড বন্ধ রাখা','চালু থাকলে ছাত্ররা স্ক্রিনশট বা রেকর্ড করতে পারবে না। নির্দিষ্ট ছাত্রকে ইউজার পাতা থেকে আলাদা অনুমতি দেওয়া যায়')}</div>
+  <div class="card"><h2>ফিচার চালু/বন্ধ</h2>${FEATS.map(f => `<div class="row"><div class="t">${f[1]}${pl(c.feat[f[0]] !== false)}</div>${sw(`data-a="feat" data-v="${f[0]}"`, c.feat[f[0]] !== false, f[1])}</div>`).join('')}</div></div>
   <div class="card" style="margin-top:12px"><h2>অ্যাপের তথ্য</h2><div class="two"><div><label for="cv">সর্বশেষ ভার্সন</label><input id="cv" value="${esc(c.ver)}" placeholder="যেমন 1.2.0"></div><div><label for="cmv">ন্যূনতম ভার্সন (এর নিচে হলে আপডেট চাইবে)</label><input id="cmv" value="${esc(c.minVer)}" placeholder="যেমন 1.0.0"></div></div>
   <div class="three" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"><div><label for="cfp">অনুশীলন (ফ্রি/দিন)</label><input id="cfp" type="number" min="0" value="${esc(c.freePractice != null ? c.freePractice : 3)}"></div><div><label for="cfe">পরীক্ষা (ফ্রি/দিন)</label><input id="cfe" type="number" min="0" value="${esc(c.freeExam != null ? c.freeExam : 3)}"></div><div><label for="cfq">প্রশ্নব্যাংক (ফ্রি/দিন)</label><input id="cfq" type="number" min="0" value="${esc(c.freeQb != null ? c.freeQb : 3)}"></div></div><div class="s" style="margin:4px 0 8px">০ দিলে সেই অংশ সবসময় ফ্রি থাকবে। "দৈনিক ফ্রি সীমা" সুইচ চালু থাকলে তবেই কাজ করবে।</div>
   <label for="cqs">প্রশ্ন সিংক (ঘণ্টা)</label><input id="cqs" type="number" min="0" value="${esc(c.qsyncHours != null ? c.qsyncHours : 0)}"><div class="s" style="margin:4px 0 8px">০ = আগের মতো সরাসরি আপডেট। যেমন ৩ দিলে ফোন ৩ ঘণ্টার মধ্যে আবার সার্ভার থেকে প্রশ্ন নামাবে না (ফায়ারবেস রিড বাঁচে)। টানলে (পুল-টু-রিফ্রেশ) সবসময় নতুন হবে।</div>
@@ -1409,7 +1432,7 @@ function vHealth(){
 function vUrep(){
   const f = S.urf || 'সব', st = r => r.status || 'খোলা';
   const l = UR.filter(r => f === 'সব' || (f === 'খোলা' ? st(r) === 'খোলা' : r.type === f));
-  const FL = ['সব', 'খোলা'].concat(['সমস্যা', 'পরামর্শ', 'অভিযোগ', 'অন্যান্য']);
+  const FL = ['সব', 'খোলা'].concat(['ভুল উত্তর', 'ভুল ব্যাখ্যা', 'ছবি আসছে না', 'বানান ভুল', 'পরামর্শ', 'অন্য', 'সমস্যা', 'অভিযোগ', 'অন্যান্য']);
   const cls = x => x === 'খোলা' ? 'bad' : (x === 'সমাধান হয়েছে' ? 'good' : 'warn');
   return `<div class="sec"><div><h1>ইউজার রিপোর্ট</h1><p class="sub">অ্যাপের "রিপোর্ট / মতামত" থেকে আসে · খোলা ${bn(UR.filter(r => st(r) === 'খোলা').length)}টি · মোট ${bn(UR.length)}টি</p></div></div>
   <div class="btns" style="margin-bottom:10px">${delBtn('urclear', 'urclear', 'x', 'সমাধান হওয়া সব মুছুন')}${FL.map(x => `<button class="btn sm ${f === x ? '' : 'ghost'}" data-a="urf" data-v="${x}">${x}</button>`).join('')}</div>
@@ -1417,6 +1440,7 @@ function vUrep(){
     return `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><div class="t">${esc(r.name || 'নাম নেই')}${r.isGuest ? ' <span class="pill gray">অতিথি</span>' : ''}</div><span class="pill ${cls(st(r))}">${esc(st(r))}</span></div>
     <div class="s">${esc([r.email, r.type, t].filter(Boolean).join(' · '))}</div>
     <p style="margin:8px 0;white-space:pre-wrap">${esc(r.text || '')}</p>
+    ${r.ref || r.appVersion ? `<div class="s">${esc([r.ref ? 'সূত্র: ' + r.ref : '', r.appVersion ? 'ভার্সন ' + r.appVersion : ''].filter(Boolean).join(' · '))}</div>` : ''}
     <div class="s">এই ইউজারের সীমা: ${lim == null ? 'সাধারণ' : bn(lim) + '/দিন'}</div>
     <div class="btns" style="margin-top:8px">${st(r) === 'খোলা' ? `<button class="btn sm ghost" data-a="urst" data-v="${r.id}:দেখা হয়েছে">দেখা হয়েছে</button>` : ''}${st(r) !== 'সমাধান হয়েছে' ? `<button class="btn sm good" data-a="urst" data-v="${r.id}:সমাধান হয়েছে">সমাধান হয়েছে</button>` : `<button class="btn sm ghost" data-a="urst" data-v="${r.id}:খোলা">আবার খুলুন</button>`}<button class="btn sm ghost" data-a="urlim" data-v="${r.uid}">সীমা বদলান</button>${delBtn('ur' + r.id, 'urdel', r.id)}</div></div>`; }).join('')}</div>` : `<div class="card"><div class="empty">${UR.length ? 'এই ফিল্টারে কিছু নেই।' : 'এখনো কোনো রিপোর্ট আসেনি।'}</div>${UR.length ? '' : '<p class="msg">না এলে Firestore রুলে <b>userReports</b> ও <b>reportLimits</b> ব্লক Publish করা হয়েছে কিনা দেখুন (অ্যাডমিন → নিরাপত্তা)।</p>'}</div>`}`;
 }
@@ -1736,9 +1760,9 @@ document.addEventListener('submit', async ev => {
     if (o.some(x => !x)) { $('fmsg').textContent = 'চারটি অপশনই লিখুন।'; return; }
     if (!a) { $('fmsg').textContent = 'সঠিক উত্তর বেছে নিন। উত্তর ছাড়া প্রশ্ন সেভ হয় না।'; return; }
     const d = {bank:$('fbk').value, status:$('fst').value, type:'MCQ', subject:$('fs').value, board:$('fb').value, year:String($('fy').value), difficulty:$('fd').value, chapter:$('fc').value.trim(), session:$('fss').value.trim(), unit:$('fun').value.trim(),
-      question:$('fq1').value.trim(), qno:Math.max(0, parseInt($('fno').value, 10) || 0), options:o, answer:+a.value, explanation:$('fe').value.trim(), imageUrl:$('fi').value.trim(),
-      stimulus:$('fstim').value.trim(), stimulusImageUrl:$('fsi').value.trim(), statements:$('fst2').value.split('\n').map(x => x.trim()).filter(Boolean),
-      optionImageUrls:[0,1,2,3].map(i => $('oi' + i).value.trim()), updatedAt:serverTimestamp()};
+      question:$('fq1').value.trim(), qno:Math.max(0, parseInt($('fno').value, 10) || 0), options:o, answer:+a.value, explanation:$('fe').value.trim(), imageUrl:fixImg($('fi').value),
+      stimulus:$('fstim').value.trim(), stimulusImageUrl:fixImg($('fsi').value), statements:$('fst2').value.split('\n').map(x => x.trim()).filter(Boolean),
+      optionImageUrls:[0,1,2,3].map(i => fixImg($('oi' + i).value)), updatedAt:serverTimestamp()};
     if (!d.optionImageUrls.some(Boolean)) d.optionImageUrls = [];
     d.sources = parseSrcLines($('fsrc').value, isV(d)).filter(x => x !== primaryOf(d, d.bank));
     if (d.bank === 'বিগত বিশ্ববিদ্যালয়ের প্রশ্ন' || d.bank === 'মেগা') d.university = d.board;
